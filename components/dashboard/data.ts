@@ -1,0 +1,472 @@
+import { Task } from './ActionCenter';
+import { SystemMetric } from './SystemHealth';
+import { Activity } from './RecentActivity';
+import { Users, FileCheck, Wallet, Store, Briefcase, Box, GraduationCap, Tag } from 'lucide-react';
+
+// Types pour les données du dashboard
+export interface AlertData {
+  id: string;
+  text: string;
+  type: string;
+}
+
+export interface KPIData {
+  title: string;
+  value: string | number;
+  description: string;
+  trend: { value: number; label: string; isPositive: boolean };
+  icon: typeof Users;
+  iconColor: 'green' | 'orange' | 'gray';
+  backgroundColor: 'green' | 'orange' | 'white';
+}
+
+export interface StatsCardData {
+  value: string | number;
+  label: string;
+  showTrend?: boolean;
+}
+
+// Tâches pour ActionCenter
+export const mockTasks: Task[] = [
+  {
+    id: '1',
+    module: 'KYC',
+    moduleColor: 'orange',
+    objet: 'Entreprise ABC SARL - Vérification documents KYC-2024-001',
+    gravite: 'Critique',
+    sla: '2h restantes',
+    slaColor: 'red',
+    assigne: 'Non assigné',
+    action: 'Valider document',
+  },
+  {
+    id: '2',
+    module: 'Marketplace',
+    moduleColor: 'orange',
+    objet: 'Litige #4521 - Commande non livrée MKT-2024-042',
+    gravite: 'Haute',
+    sla: '4h restantes',
+    slaColor: 'orange',
+    assigne: 'Marie K.',
+    action: 'Médiation',
+  },
+  {
+    id: '3',
+    module: 'Appels d\'Offres',
+    moduleColor: 'green',
+    objet: 'Validation attribution AO-2024-089 AO-2024-015',
+    gravite: 'Moyenne',
+    sla: '1j restant',
+    slaColor: 'green',
+    assigne: 'Jean P.',
+    action: 'Approuver',
+  },
+  {
+    id: '4',
+    module: 'Made in CI',
+    moduleColor: 'green',
+    objet: 'Audit label - Société XYZ Industries MICI-2024-008',
+    gravite: 'Haute',
+    sla: '6h restantes',
+    slaColor: 'orange',
+    assigne: 'Non assigné',
+    action: 'Planifier audit',
+  },
+  {
+    id: '5',
+    module: 'DME',
+    moduleColor: 'orange',
+    objet: 'Dossier crédit DME - Demande #7892',
+    gravite: 'Moyenne',
+    sla: '3j restants',
+    slaColor: 'green',
+    assigne: 'Sophie L.',
+    action: 'Analyser',
+  },
+  {
+    id: '6',
+    module: 'KYC',
+    moduleColor: 'orange',
+    objet: 'Entreprise DEF SARL - Vérification documents KYC-2024-002',
+    gravite: 'Haute',
+    sla: '5h restantes',
+    slaColor: 'orange',
+    assigne: 'Non assigné',
+    action: 'Valider document',
+  },
+  {
+    id: '7',
+    module: 'Marketplace',
+    moduleColor: 'orange',
+    objet: 'Litige #4522 - Produit défectueux MKT-2024-043',
+    gravite: 'Moyenne',
+    sla: '1j restant',
+    slaColor: 'green',
+    assigne: 'Pierre M.',
+    action: 'Médiation',
+  },
+  {
+    id: '8',
+    module: 'KYC',
+    moduleColor: 'orange',
+    objet: 'Entreprise GHI SARL - Vérification documents KYC-2024-003',
+    gravite: 'Critique',
+    sla: '1h restante',
+    slaColor: 'red',
+    assigne: 'Non assigné',
+    action: 'Valider document',
+  },
+  {
+    id: '9',
+    module: 'Appels d\'Offres',
+    moduleColor: 'green',
+    objet: 'Validation attribution AO-2024-090',
+    gravite: 'Haute',
+    sla: '8h restantes',
+    slaColor: 'orange',
+    assigne: 'Marc D.',
+    action: 'Approuver',
+  },
+  {
+    id: '10',
+    module: 'Made in CI',
+    moduleColor: 'green',
+    objet: 'Audit label - Société JKL Industries MICI-2024-009',
+    gravite: 'Moyenne',
+    sla: '2j restants',
+    slaColor: 'green',
+    assigne: 'Non assigné',
+    action: 'Planifier audit',
+  },
+  {
+    id: '11',
+    module: 'DME',
+    moduleColor: 'orange',
+    objet: 'Dossier crédit DME - Demande #7893',
+    gravite: 'Basse',
+    sla: '5j restants',
+    slaColor: 'green',
+    assigne: 'Lucie B.',
+    action: 'Analyser',
+  },
+  {
+    id: '12',
+    module: 'Marketplace',
+    moduleColor: 'orange',
+    objet: 'Litige #4523 - Commande annulée MKT-2024-044',
+    gravite: 'Haute',
+    sla: '3h restantes',
+    slaColor: 'orange',
+    assigne: 'Thomas R.',
+    action: 'Médiation',
+  },
+  {
+    id: '13',
+    module: 'KYC',
+    moduleColor: 'orange',
+    objet: 'Entreprise MNO SARL - Vérification documents KYC-2024-004',
+    gravite: 'Moyenne',
+    sla: '12h restantes',
+    slaColor: 'green',
+    assigne: 'Non assigné',
+    action: 'Valider document',
+  },
+  {
+    id: '14',
+    module: 'Appels d\'Offres',
+    moduleColor: 'green',
+    objet: 'Validation attribution AO-2024-091',
+    gravite: 'Critique',
+    sla: '30min restantes',
+    slaColor: 'red',
+    assigne: 'Paul F.',
+    action: 'Approuver',
+  },
+  {
+    id: '15',
+    module: 'Made in CI',
+    moduleColor: 'green',
+    objet: 'Audit label - Société PQR Industries MICI-2024-010',
+    gravite: 'Haute',
+    sla: '4h restantes',
+    slaColor: 'orange',
+    assigne: 'Non assigné',
+    action: 'Planifier audit',
+  },
+  {
+    id: '16',
+    module: 'DME',
+    moduleColor: 'orange',
+    objet: 'Dossier crédit DME - Demande #7894',
+    gravite: 'Moyenne',
+    sla: '1j restant',
+    slaColor: 'green',
+    assigne: 'Emma T.',
+    action: 'Analyser',
+  },
+  {
+    id: '17',
+    module: 'Marketplace',
+    moduleColor: 'orange',
+    objet: 'Litige #4524 - Produit manquant MKT-2024-045',
+    gravite: 'Basse',
+    sla: '2j restants',
+    slaColor: 'green',
+    assigne: 'Nicolas V.',
+    action: 'Médiation',
+  },
+  {
+    id: '18',
+    module: 'KYC',
+    moduleColor: 'orange',
+    objet: 'Entreprise STU SARL - Vérification documents KYC-2024-005',
+    gravite: 'Haute',
+    sla: '7h restantes',
+    slaColor: 'orange',
+    assigne: 'Non assigné',
+    action: 'Valider document',
+  },
+  {
+    id: '19',
+    module: 'Appels d\'Offres',
+    moduleColor: 'green',
+    objet: 'Validation attribution AO-2024-092',
+    gravite: 'Moyenne',
+    sla: '18h restantes',
+    slaColor: 'green',
+    assigne: 'Claire W.',
+    action: 'Approuver',
+  },
+  {
+    id: '20',
+    module: 'Made in CI',
+    moduleColor: 'green',
+    objet: 'Audit label - Société VWX Industries MICI-2024-011',
+    gravite: 'Critique',
+    sla: '45min restantes',
+    slaColor: 'red',
+    assigne: 'Non assigné',
+    action: 'Planifier audit',
+  },
+  {
+    id: '21',
+    module: 'DME',
+    moduleColor: 'orange',
+    objet: 'Dossier crédit DME - Demande #7895',
+    gravite: 'Haute',
+    sla: '5h restantes',
+    slaColor: 'orange',
+    assigne: 'Olivier Y.',
+    action: 'Analyser',
+  },
+  {
+    id: '22',
+    module: 'Marketplace',
+    moduleColor: 'orange',
+    objet: 'Litige #4525 - Retard de livraison MKT-2024-046',
+    gravite: 'Moyenne',
+    sla: '10h restantes',
+    slaColor: 'green',
+    assigne: 'Sophie Z.',
+    action: 'Médiation',
+  },
+  {
+    id: '23',
+    module: 'KYC',
+    moduleColor: 'orange',
+    objet: 'Entreprise YZA SARL - Vérification documents KYC-2024-006',
+    gravite: 'Basse',
+    sla: '3j restants',
+    slaColor: 'green',
+    assigne: 'Non assigné',
+    action: 'Valider document',
+  },
+  {
+    id: '24',
+    module: 'Appels d\'Offres',
+    moduleColor: 'green',
+    objet: 'Validation attribution AO-2024-093',
+    gravite: 'Haute',
+    sla: '6h restantes',
+    slaColor: 'orange',
+    assigne: 'Antoine A.',
+    action: 'Approuver',
+  },
+  {
+    id: '25',
+    module: 'Made in CI',
+    moduleColor: 'green',
+    objet: 'Audit label - Société BCD Industries MICI-2024-012',
+    gravite: 'Moyenne',
+    sla: '1j restant',
+    slaColor: 'green',
+    assigne: 'Non assigné',
+    action: 'Planifier audit',
+  },
+];
+
+// Alertes critiques
+export const mockAlerts: AlertData[] = [
+  { id: '1', text: '5 dossiers KYC dépassent le SLA', type: 'kyc' },
+  { id: '2', text: '2 litiges non assignés', type: 'litige' },
+  { id: '3', text: '1 incident paiement', type: 'paiement' },
+];
+
+// Données KPI
+export const mockKPIData: KPIData[] = [
+  {
+    title: 'Membres',
+    value: 12847,
+    description: '4,521 actifs ce mois',
+    trend: { value: 8.2, label: 'vs mois dernier', isPositive: true },
+    icon: Users,
+    iconColor: 'green' as const,
+    backgroundColor: 'green' as const,
+  },
+  {
+    title: 'KYC en attente',
+    value: 47,
+    description: '12 SLA dépassés',
+    trend: { value: -15, label: 'vs semaine', isPositive: false },
+    icon: FileCheck,
+    iconColor: 'orange' as const,
+    backgroundColor: 'orange' as const,
+  },
+  {
+    title: 'Revenus du mois',
+    value: '156.2M',
+    description: 'FCFA - Abonnements + Marketplace',
+    trend: { value: 23.5, label: 'vs mois dernier', isPositive: true },
+    icon: Wallet,
+    iconColor: 'green' as const,
+    backgroundColor: 'green' as const,
+  },
+  {
+    title: 'GMV Marketplace',
+    value: '892.4M',
+    description: 'FCFA - 2,341 transactions',
+    trend: { value: 12.8, label: 'vs mois dernier', isPositive: true },
+    icon: Store,
+    iconColor: 'orange' as const,
+    backgroundColor: 'orange' as const,
+  },
+  {
+    title: 'Appels d\'Offres',
+    value: 89,
+    description: '23 en cours d\'attribution',
+    trend: { value: 5.3, label: 'vs mois dernier', isPositive: true },
+    icon: Briefcase,
+    iconColor: 'gray' as const,
+    backgroundColor: 'white' as const,
+  },
+  {
+    title: 'Incubateur',
+    value: 156,
+    description: 'Projets actifs - 4 cohortes',
+    trend: { value: 18, label: 'nouvelles candidatures', isPositive: true },
+    icon: Box,
+    iconColor: 'gray' as const,
+    backgroundColor: 'white' as const,
+  },
+  {
+    title: 'Formations',
+    value: 2847,
+    description: 'Inscriptions actives',
+    trend: { value: 32.1, label: 'vs mois dernier', isPositive: true },
+    icon: GraduationCap,
+    iconColor: 'gray' as const,
+    backgroundColor: 'white' as const,
+  },
+  {
+    title: 'Labels Made in CI',
+    value: 234,
+    description: '18 audits en cours',
+    trend: { value: 4.5, label: 'nouveaux ce mois', isPositive: true },
+    icon: Tag,
+    iconColor: 'gray' as const,
+    backgroundColor: 'white' as const,
+  },
+];
+
+// Stats pour StatsCards
+export const mockStatsCards: StatsCardData[] = [
+  { value: '98.7%', label: 'Taux validation KYC', showTrend: true },
+  { value: '4.8h', label: 'Temps moyen traitement' },
+  { value: 1247, label: 'Actions ce mois' },
+  { value: 14, label: 'Admins actifs' },
+];
+
+// Métriques système pour SystemHealth
+export const mockSystemMetrics: SystemMetric[] = [
+  { label: 'Latence API', value: '45ms', status: 'good', progress: 20 },
+  { label: 'Queue KYC', value: 23, status: 'warning', progress: 60 },
+  { label: 'Queue Modération', value: 8, status: 'good', progress: 15 },
+  { label: 'Files emails', value: 156, status: 'good', progress: 30 },
+  { label: 'Taux erreurs', value: '0.2%', status: 'good', progress: 5 },
+];
+
+// Activités récentes pour RecentActivity
+export const mockActivities: Activity[] = [
+  {
+    id: '1',
+    type: 'success',
+    title: 'KYC approuvé',
+    description: 'Entreprise ABC SARL validée',
+    timestamp: 'Il y a 5 min',
+    user: 'MK',
+  },
+  {
+    id: '2',
+    type: 'error',
+    title: 'Alerte fraude',
+    description: 'Tentative de connexion suspecte détectée',
+    timestamp: 'Il y a 12 min',
+  },
+  {
+    id: '3',
+    type: 'warning',
+    title: 'Litige résolu',
+    description: 'Commande #4521 - Remboursement partiel',
+    timestamp: 'Il y a 25 min',
+    user: 'JP',
+  },
+  {
+    id: '4',
+    type: 'success',
+    title: 'Document validé',
+    description: 'KYC-2024-001 - Documents conformes',
+    timestamp: 'Il y a 35 min',
+    user: 'SL',
+  },
+  {
+    id: '5',
+    type: 'info',
+    title: 'Nouvelle demande',
+    description: 'Appel d\'offres AO-2024-090 créé',
+    timestamp: 'Il y a 1h',
+    user: 'PM',
+  },
+  {
+    id: '6',
+    type: 'warning',
+    title: 'SLA approchant',
+    description: 'KYC-2024-002 - 1h restante',
+    timestamp: 'Il y a 1h 15min',
+  },
+  {
+    id: '7',
+    type: 'success',
+    title: 'Audit complété',
+    description: 'MICI-2024-008 - Audit terminé avec succès',
+    timestamp: 'Il y a 2h',
+    user: 'JP',
+  },
+  {
+    id: '8',
+    type: 'error',
+    title: 'Erreur système',
+    description: 'Problème de connexion API résolu',
+    timestamp: 'Il y a 3h',
+  },
+];
+
