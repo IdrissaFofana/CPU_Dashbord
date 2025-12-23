@@ -14,11 +14,10 @@ const getBaseUrl = () => {
     return '/api';
   }
   
-  // En production, NEXT_PUBLIC_API_URL doit être défini
-  // Si ce n'est pas le cas, utiliser une URL relative (pour éviter les erreurs)
-  // Cela permettra au moins à l'application de se charger
+  // En production, si NEXT_PUBLIC_API_URL n'est pas défini, utiliser les routes API Next.js avec mocks
+  // Les routes API Next.js utiliseront les données mockées si le backend n'est pas configuré
   if (typeof window !== 'undefined') {
-    console.warn('⚠️ NEXT_PUBLIC_API_URL n\'est pas défini. Utilisation d\'une URL relative. Configurez NEXT_PUBLIC_API_URL dans Vercel.');
+    console.log('ℹ️ Utilisation des routes API Next.js avec données mockées (backend non configuré)');
   }
   return '/api';
 };
