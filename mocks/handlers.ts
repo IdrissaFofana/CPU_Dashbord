@@ -29,15 +29,7 @@ const mockUsers = [
     lastName: 'Test',
     role: 'user',
     createdAt: new Date().toISOString(),
-  },
-  {
-    id: '4',
-    email: 'superadmin@cpu-pme.ci',
-    firstName: 'Super',
-    lastName: 'Admin',
-    role: 'admin',
-    createdAt: new Date().toISOString(),
-  },
+  }
 ];
 
 // Simulation d'un délai réseau (optionnel, pour rendre plus réaliste)
