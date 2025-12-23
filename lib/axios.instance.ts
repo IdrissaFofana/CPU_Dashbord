@@ -2,9 +2,9 @@ import axios, { AxiosInstance, AxiosRequestConfig, AxiosError, InternalAxiosRequ
 
 // Configuration de l'URL de base
 // En développement avec MSW, utiliser une URL relative pour que les mocks fonctionnent
-// En production, utiliser l'URL complète du backend
+// En production, utiliser l'URL complète du backend via NEXT_PUBLIC_API_URL
 const getBaseUrl = () => {
-  // Si NEXT_PUBLIC_API_URL est défini, l'utiliser
+  // Si NEXT_PUBLIC_API_URL est défini, l'utiliser (priorité absolue)
   if (process.env.NEXT_PUBLIC_API_URL) {
     return process.env.NEXT_PUBLIC_API_URL;
   }
@@ -14,8 +14,13 @@ const getBaseUrl = () => {
     return '/api';
   }
   
-  // Par défaut en production
-  return 'http://beyra.local:3001/api';
+  // En production, NEXT_PUBLIC_API_URL doit être défini
+  // Si ce n'est pas le cas, utiliser une URL relative (pour éviter les erreurs)
+  // Cela permettra au moins à l'application de se charger
+  if (typeof window !== 'undefined') {
+    console.warn('⚠️ NEXT_PUBLIC_API_URL n\'est pas défini. Utilisation d\'une URL relative. Configurez NEXT_PUBLIC_API_URL dans Vercel.');
+  }
+  return '/api';
 };
 
 const BASE_URL = getBaseUrl();

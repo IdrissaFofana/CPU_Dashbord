@@ -8,7 +8,7 @@ const API_URL = '/api';
 const mockUsers = [
   {
     id: '1',
-    email: 'admin@cpu-pme.ci',
+    email: 'admin@gmail.com',
     firstName: 'Admin',
     lastName: 'CPU-PME',
     role: 'admin',
@@ -16,6 +16,14 @@ const mockUsers = [
   },
   {
     id: '2',
+    email: 'admin@cpu-pme.ci',
+    firstName: 'Admin',
+    lastName: 'CPU-PME',
+    role: 'admin',
+    createdAt: new Date().toISOString(),
+  },
+  {
+    id: '3',
     email: 'user@cpu-pme.ci',
     firstName: 'Utilisateur',
     lastName: 'Test',
@@ -23,7 +31,7 @@ const mockUsers = [
     createdAt: new Date().toISOString(),
   },
   {
-    id: '3',
+    id: '4',
     email: 'superadmin@cpu-pme.ci',
     firstName: 'Super',
     lastName: 'Admin',

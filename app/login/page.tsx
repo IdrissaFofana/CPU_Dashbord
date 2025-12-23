@@ -8,7 +8,7 @@ import { LoginDto } from '@/lib/dtos/auth';
 import { useAuth } from '@/hooks';
 
 const initialForm: LoginDto = {
-  email: '',
+  email: 'admin@gmail.com',
   password: '',
 };
 
@@ -236,6 +236,7 @@ const LoginPage = () => {
               <div className="rounded-[5px] border border-blue-200 bg-blue-50 px-4 py-3 text-xs animate-fade-in animate-delay-700">
                 <p className="font-semibold text-blue-900 mb-2">Comptes de test :</p>
                 <ul className="space-y-1 text-blue-700">
+                  <li>• <strong>admin@gmail.com</strong> / 12345678 (Admin)</li>
                   <li>• <strong>admin@cpu-pme.ci</strong> / 12345678 (Admin)</li>
                   <li>• <strong>user@cpu-pme.ci</strong> / 12345678 (User)</li>
                   <li>• <strong>superadmin@cpu-pme.ci</strong> / 12345678 (Admin)</li>
