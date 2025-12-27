@@ -15,11 +15,14 @@ import {
   XCircle,
   Plus,
   UserPlus,
-  Building2
+  Building2,
+  Network,
+  ArrowRight
 } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Drawer } from '@/components/ui/Drawer';
+import { MembershipForm } from '@/components/controle-comptes/MembershipForm';
 
 // Types pour la structure hiérarchique
 export interface Member {
@@ -480,18 +483,12 @@ export const HierarchyTree = () => {
   const [selectedCooperative, setSelectedCooperative] = useState<Cooperative | null>(null);
   const [selectedFederation, setSelectedFederation] = useState<Federation | null>(null);
 
-  // États du formulaire membre
-  const [newMemberName, setNewMemberName] = useState('');
-  const [newMemberPlan, setNewMemberPlan] = useState<'basic' | 'silver' | 'gold'>('basic');
-
   // États du formulaire coopérative
   const [newCoopName, setNewCoopName] = useState('');
   const [newCoopRegion, setNewCoopRegion] = useState('');
 
   const handleOpenAddMember = (cooperative: Cooperative) => {
     setSelectedCooperative(cooperative);
-    setNewMemberName('');
-    setNewMemberPlan('basic');
     setIsAddMemberDrawerOpen(true);
   };
 
@@ -502,9 +499,8 @@ export const HierarchyTree = () => {
     setIsAffiliateCoopDrawerOpen(true);
   };
 
-  const handleAddMember = () => {
-    if (!newMemberName.trim()) return;
-    console.log('Ajout membre:', { name: newMemberName, plan: newMemberPlan, cooperative: selectedCooperative?.id });
+  const handleAddMemberComplete = () => {
+    console.log('Membre ajouté à la coopérative:', selectedCooperative?.id);
     setIsAddMemberDrawerOpen(false);
     setSelectedCooperative(null);
   };
@@ -518,35 +514,52 @@ export const HierarchyTree = () => {
 
   return (
     <div className="space-y-6">
-      {/* Légende des tarifs */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
-        <div className="flex items-center gap-3 p-3 rounded-lg bg-white dark:bg-slate-900 border border-purple-200 dark:border-purple-800">
-          <div className="p-2 rounded-lg bg-purple-100 dark:bg-purple-900/30">
-            <Crown className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+      {/* Sélection du type d'affiliation */}
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6">
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6">
+          {/* Fédération */}
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-purple-100 dark:bg-purple-900/30">
+              <Network className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                Fédération <span className="font-normal text-slate-600 dark:text-slate-400">(30 000 FCFA/mois)</span>
+              </p>
+            </div>
           </div>
-          <div>
-            <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">Fédération</p>
-            <p className="text-xs text-purple-600 dark:text-purple-400 font-medium">30 000 FCFA/mois</p>
+
+          {/* Flèche */}
+          <ArrowRight className="h-5 w-5 text-slate-400 dark:text-slate-500 flex-shrink-0" />
+
+          {/* Coopérative / Association / GIE */}
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-cyan-100 dark:bg-cyan-900/30">
+              <Users className="h-5 w-5 text-cyan-600 dark:text-cyan-400" />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                Coopérative / Association / GIE <span className="font-normal text-slate-600 dark:text-slate-400">(17 500 FCFA/mois)</span>
+              </p>
+            </div>
           </div>
-        </div>
-        
-        <div className="flex items-center gap-3 p-3 rounded-lg bg-white dark:bg-slate-900 border border-blue-200 dark:border-blue-800">
-          <div className="p-2 rounded-lg bg-blue-100 dark:bg-blue-900/30">
-            <Handshake className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-          </div>
-          <div>
-            <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">Coopérative / Association / GIE</p>
-            <p className="text-xs text-blue-600 dark:text-blue-400 font-medium">17 500 FCFA/mois</p>
-          </div>
-        </div>
-        
-        <div className="flex items-center gap-3 p-3 rounded-lg bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800">
-          <div className="p-2 rounded-lg bg-emerald-100 dark:bg-emerald-900/30">
-            <User className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-          </div>
-          <div>
-            <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">Membre</p>
-            <p className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">Basic inclus</p>
+
+          {/* Flèche */}
+          <ArrowRight className="h-5 w-5 text-slate-400 dark:text-slate-500 flex-shrink-0" />
+
+          {/* Membre */}
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-emerald-100 dark:bg-emerald-900/30">
+              <User className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <p className="text-sm font-bold text-slate-900 dark:text-slate-100">Membre</p>
+                <span className="inline-block bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 rounded-md px-2 py-0.5 text-xs font-medium">
+                  Basic inclus
+                </span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -599,97 +612,24 @@ export const HierarchyTree = () => {
           setSelectedCooperative(null);
         }}
         title="Ajouter un membre"
-        size="md"
+        size="lg"
       >
-        <div className="p-6 space-y-6">
-          {selectedCooperative && (
-            <>
-              {/* Info coopérative */}
-              <div className="flex items-center gap-3 p-4 rounded-lg bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-900/30">
-                  <Handshake className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{selectedCooperative.name}</p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">{selectedCooperative.region}</p>
-                </div>
-              </div>
-
-              {/* Formulaire */}
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-                    Nom complet du membre *
-                  </label>
-                  <input
-                    type="text"
-                    value={newMemberName}
-                    onChange={(e) => setNewMemberName(e.target.value)}
-                    placeholder="Ex: Amadou Coulibaly"
-                    className="w-full px-4 py-2.5 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-                    Plan d'abonnement
-                  </label>
-                  <div className="grid grid-cols-3 gap-3">
-                    {(['basic', 'silver', 'gold'] as const).map((plan) => (
-                      <button
-                        key={plan}
-                        type="button"
-                        onClick={() => setNewMemberPlan(plan)}
-                        className={`p-3 rounded-lg border-2 transition-all text-center ${
-                          newMemberPlan === plan
-                            ? plan === 'basic'
-                              ? 'border-slate-400 bg-slate-50 dark:bg-slate-800'
-                              : plan === 'silver'
-                              ? 'border-blue-400 bg-blue-50 dark:bg-blue-900/20'
-                              : 'border-amber-400 bg-amber-50 dark:bg-amber-900/20'
-                            : 'border-slate-200 dark:border-slate-700 hover:border-slate-300'
-                        }`}
-                      >
-                        <p className={`text-sm font-semibold capitalize ${
-                          plan === 'basic' ? 'text-slate-600 dark:text-slate-400' :
-                          plan === 'silver' ? 'text-blue-600 dark:text-blue-400' :
-                          'text-amber-600 dark:text-amber-400'
-                        }`}>
-                          {plan}
-                        </p>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                          {plan === 'basic' ? 'Inclus' : plan === 'silver' ? '5 000 F' : '10 000 F'}
-                        </p>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* Actions */}
-              <div className="flex gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
-                <Button 
-                  variant="primary" 
-                  className="flex-1"
-                  onClick={handleAddMember}
-                  disabled={!newMemberName.trim()}
-                >
-                  <UserPlus className="h-4 w-4 mr-2" />
-                  Ajouter le membre
-                </Button>
-                <Button 
-                  variant="outline" 
-                  onClick={() => {
-                    setIsAddMemberDrawerOpen(false);
-                    setSelectedCooperative(null);
-                  }}
-                >
-                  Annuler
-                </Button>
-              </div>
-            </>
-          )}
-        </div>
+        {selectedCooperative && (
+          <MembershipForm
+            lockedMemberType="associatif"
+            lockedSubProfile="cooperative"
+            prefillAffiliation={{
+              type: 'cooperative',
+              cooperativeId: selectedCooperative.id,
+              cooperativeName: selectedCooperative.name,
+            }}
+            onComplete={handleAddMemberComplete}
+            onCancel={() => {
+              setIsAddMemberDrawerOpen(false);
+              setSelectedCooperative(null);
+            }}
+          />
+        )}
       </Drawer>
 
       {/* Drawer Affilier coopérative */}

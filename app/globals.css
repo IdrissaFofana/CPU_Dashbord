@@ -52,6 +52,21 @@ body {
   transition: background-color 0.3s ease, color 0.3s ease;
 }
 
+/* Curseur pointer pour tous les éléments cliquables */
+button,
+a,
+[role="button"],
+[onclick],
+.cursor-pointer {
+  cursor: pointer;
+}
+
+/* Exception pour les boutons désactivés */
+button:disabled,
+[disabled] {
+  cursor: not-allowed;
+}
+
 /* Masquer la scrollbar tout en gardant la fonctionnalité de scroll */
 .scrollbar-hide {
   -ms-overflow-style: none; /* IE et Edge */

@@ -83,6 +83,7 @@ export const AppShell = ({
         collapsed={isSidebarCollapsed}
         isMobileOpen={isMobileMenuOpen}
         onMobileClose={closeMobileMenu}
+        onToggleSidebar={toggleSidebar}
       />
       <div className="flex flex-1 flex-col min-w-0">
         <Header
@@ -90,6 +91,7 @@ export const AppShell = ({
           subtitle={headerSubtitle}
           userName={userName}
           userEmail={userEmail}
+          userRole={userRole}
           onLogout={onLogout}
           isSidebarCollapsed={isSidebarCollapsed}
           onToggleSidebar={toggleSidebar}

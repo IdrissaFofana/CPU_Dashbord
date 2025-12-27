@@ -12,6 +12,7 @@ export interface Compte {
   derniereConnexion?: string;
   region?: string;
   secteur?: string;
+  plan?: string; // Plan d'abonnement
 }
 
 export interface CompteHierarchie extends Compte {

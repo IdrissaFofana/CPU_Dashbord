@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Bell, User, ChevronLeft, ChevronRight, Menu, Palette, Check } from 'lucide-react';
+import { Bell, User, ChevronLeft, ChevronRight, Menu, Palette, Check, Search, Shield, ChevronDown, UserCog } from 'lucide-react';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { useSidebarColor } from '@/hooks/useSidebarColor';
 
@@ -10,10 +10,12 @@ interface HeaderProps {
   subtitle?: string;
   userName?: string | null;
   userEmail?: string | null;
+  userRole?: string | null;
   onLogout?: () => void;
   isSidebarCollapsed?: boolean;
   onToggleSidebar?: () => void;
   isMobileMenuOpen?: boolean;
+  onImpersonate?: () => void;
 }
 
 export const Header = ({
@@ -21,10 +23,12 @@ export const Header = ({
   subtitle,
   userName = 'Administrateur',
   userEmail,
+  userRole,
   onLogout,
   isSidebarCollapsed = false,
   onToggleSidebar,
   isMobileMenuOpen = false,
+  onImpersonate,
 }: HeaderProps) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isColorMenuOpen, setIsColorMenuOpen] = useState(false);
@@ -46,7 +50,8 @@ export const Header = ({
   return (
     <header className="sticky top-0 z-20 flex flex-col gap-2 sm:gap-4 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-3 sm:pr-6 sm:pl-4 sm:py-4">
       <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
-        <div className="flex items-center gap-1 sm:gap-2 min-w-0 flex-1">
+        {/* Section gauche : Barre de recherche */}
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
           {onToggleSidebar && (
             <>
               {/* Bouton mobile */}
@@ -58,55 +63,75 @@ export const Header = ({
               >
                 <Menu className="h-4 w-4 sm:h-5 sm:w-5" />
               </button>
-              {/* Bouton desktop */}
-              <button
-                type="button"
-                onClick={onToggleSidebar}
-                className="hidden lg:flex p-2 text-slate-500 dark:text-slate-400 transition hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700 dark:hover:text-slate-300 flex-shrink-0 -ml-2"
-                aria-label={isSidebarCollapsed ? 'Ouvrir la barre latérale' : 'Réduire la barre latérale'}
-              >
-                {isSidebarCollapsed ? (
-                  <ChevronRight className="h-5 w-5" />
-                ) : (
-                  <ChevronLeft className="h-5 w-5" />
-                )}
-              </button>
             </>
           )}
-          <div className="space-y-0.5 sm:space-y-1 min-w-0">
-            <h1 className="text-[10px] sm:text-xs uppercase tracking-[0.2em] sm:tracking-[0.3em] text-slate-400 dark:text-slate-500 truncate">
-              {title}
-            </h1>
-            {subtitle && (
-              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 line-clamp-1 hidden sm:block">
-                {subtitle}
-              </p>
-            )}
+
+          {/* Barre de recherche avec marge depuis la sidebar et centrée */}
+          <div className="relative flex-1 min-w-0 max-w-md lg:ml-8 xl:ml-12 lg:mx-auto lg:max-w-lg">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-slate-500" />
+              <input
+                type="text"
+                placeholder="Rechercher par ID, nom, téléphone, email, RCCM..."
+                className="w-full pl-10 pr-20 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-primary-600)] dark:focus:ring-emerald-600 focus:border-transparent transition-all duration-200 cursor-pointer"
+                onClick={() => {
+                  // Déclencher la recherche universelle via événement personnalisé
+                  window.dispatchEvent(new CustomEvent('openUniversalSearch'));
+                }}
+                readOnly
+              />
+            {/* Icône clavier ⌘K */}
+            <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1 text-xs text-slate-400 dark:text-slate-500">
+              <kbd className="px-1.5 py-0.5 rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 font-mono">⌘</kbd>
+              <kbd className="px-1.5 py-0.5 rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 font-mono">K</kbd>
+            </div>
           </div>
         </div>
 
+        {/* Section droite : Notifications + Profil */}
         <div className="flex items-center gap-2 sm:gap-3 text-slate-600 dark:text-slate-400 flex-shrink-0">
           <ThemeToggle />
+          
+          {/* Bouton Notifications avec badge */}
           <button
             type="button"
-            className="relative rounded-full border border-slate-200 dark:border-slate-700 p-1.5 sm:p-2 hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800"
+            className="relative rounded-full border border-slate-200 dark:border-slate-700 p-1.5 sm:p-2 hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             aria-label="Notifications"
           >
             <Bell className="h-4 w-4 sm:h-5 sm:w-5" />
-            <span className="absolute right-0.5 top-0.5 sm:right-1 sm:top-1 h-1.5 w-1.5 sm:h-2 sm:w-2 rounded-full bg-emerald-500" />
+            <span className="absolute -top-0.5 -right-0.5 h-5 w-5 rounded-full bg-red-500 flex items-center justify-center text-[10px] font-semibold text-white border-2 border-white dark:border-slate-900">
+              12
+            </span>
           </button>
+
+          {/* Profil utilisateur */}
           <div className="relative" ref={menuRef}>
             <button
               type="button"
               aria-haspopup="menu"
               aria-expanded={isMenuOpen}
               onClick={() => setIsMenuOpen((prev) => !prev)}
-              className="flex items-center gap-1.5 sm:gap-2 rounded-full border border-slate-200 dark:border-slate-700 px-2 py-1 sm:px-3 sm:py-1 text-xs sm:text-sm font-medium hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800"
+              className="flex items-center gap-2 sm:gap-3 rounded-lg border border-slate-200 dark:border-slate-700 px-2 py-1.5 sm:px-3 sm:py-2 hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             >
-              <User className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              <span className="hidden sm:inline truncate max-w-[100px] lg:max-w-none">
-                {userName}
-              </span>
+              {/* Avatar circulaire vert */}
+              <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-[color:var(--color-primary-700)] dark:bg-emerald-600 flex-shrink-0">
+                <User className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
+              </div>
+              
+              {/* Informations utilisateur */}
+              <div className="hidden sm:block text-left min-w-0">
+                <p className="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">
+                  {userName || 'Admin Principal'}
+                </p>
+                <div className="flex items-center gap-1">
+                  <Shield className="h-3 w-3 text-slate-500 dark:text-slate-400 flex-shrink-0" />
+                  <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                    {userRole === 'Administrateur' ? 'Super Admin' : userRole || 'Super Admin'}
+                  </p>
+                </div>
+              </div>
+              
+              {/* Chevron dropdown */}
+              <ChevronDown className="h-4 w-4 text-slate-400 dark:text-slate-500 hidden sm:block flex-shrink-0" />
             </button>
             {isMenuOpen ? (
               <div
@@ -124,6 +149,21 @@ export const Header = ({
                 >
                   <User className="h-4 w-4" />
                   Profil
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (onImpersonate) {
+                      onImpersonate();
+                    } else {
+                      // Déclencher via événement personnalisé si pas de callback
+                      window.dispatchEvent(new CustomEvent('openImpersonate'));
+                    }
+                  }}
+                  className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-slate-50 dark:hover:bg-slate-700"
+                >
+                  <UserCog className="h-4 w-4" />
+                  Voir comme...
                 </button>
 
                 {/* Sidebar Colors */}

@@ -37,7 +37,7 @@ export const Button = ({
     <button
       className={`
         inline-flex items-center justify-center rounded-lg font-medium
-        transition-colors duration-200
+        transition-colors duration-200 cursor-pointer
         focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2
         focus-visible:outline-[color:var(--color-primary-700)]
         disabled:cursor-not-allowed disabled:opacity-50

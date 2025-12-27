@@ -18,6 +18,7 @@ import {
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Drawer } from '@/components/ui/Drawer';
+import { HierarchyActions } from './HierarchyActions';
 
 // Types pour la hiérarchie sectorielle
 export interface Activite {
@@ -742,6 +743,9 @@ const getStats = () => {
 
 // Composant principal
 export const HierarchySectorielle = () => {
+  const [data] = useState<Secteur[]>(secteursData);
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [expandedLevel, setExpandedLevel] = useState<number | undefined>(undefined);
   const [isAddDrawerOpen, setIsAddDrawerOpen] = useState(false);
   const [addType, setAddType] = useState<'secteur' | 'filiere' | 'sousFiliere' | 'activite'>('secteur');
   const [parentId, setParentId] = useState<string | null>(null);
@@ -763,7 +767,53 @@ export const HierarchySectorielle = () => {
   };
 
   const handleToggle = (id: string) => {
-    console.log('Toggle:', id);
+    setExpanded(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  };
+
+  const handleExpandAll = () => {
+    const allIds = new Set<string>();
+    data.forEach(secteur => {
+      allIds.add(secteur.id);
+      secteur.filieres.forEach(filiere => {
+        allIds.add(filiere.id);
+        filiere.sousFiliere.forEach(sousFiliere => {
+          allIds.add(sousFiliere.id);
+          sousFiliere.activites.forEach(activite => {
+            allIds.add(activite.id);
+          });
+        });
+      });
+    });
+    setExpanded(allIds);
+    setExpandedLevel(undefined);
+  };
+
+  const handleCollapseAll = () => {
+    setExpanded(new Set());
+    setExpandedLevel(undefined);
+  };
+
+  const handleExpandToLevel = (level: number) => {
+    const allIds = new Set<string>();
+    data.forEach(secteur => {
+      if (level >= 1) allIds.add(secteur.id);
+      secteur.filieres.forEach(filiere => {
+        if (level >= 2) allIds.add(filiere.id);
+        filiere.sousFiliere.forEach(sousFiliere => {
+          if (level >= 3) allIds.add(sousFiliere.id);
+        });
+      });
+    });
+    setExpanded(allIds);
+    setExpandedLevel(level);
   };
 
   const handleDelete = (id: string) => {
@@ -781,6 +831,12 @@ export const HierarchySectorielle = () => {
 
   return (
     <div className="space-y-4 sm:space-y-6">
+      <HierarchyActions
+        onExpandAll={handleExpandAll}
+        onCollapseAll={handleCollapseAll}
+        onExpandToLevel={handleExpandToLevel}
+        expandedLevel={expandedLevel}
+      />
       {/* En-tête */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
         <div className="min-w-0 flex-1">

@@ -15,5 +15,8 @@ export * from './dashboard/SystemHealth';
 export * from './dashboard/RecentActivity';
 export * from './dashboard/StatsCards';
 export * from './dashboard/AlertBanner';
+export { UniversalSearch } from './dashboard/UniversalSearch';
+export { ImpersonateMode, ImpersonateBanner } from './dashboard/ImpersonateMode';
+export type { SearchResult } from './dashboard/UniversalSearch';
 export { UnderDevelopment } from './ui/UnderDevelopment';
 export { ConfirmModal, type ConfirmModalProps } from './ui/ConfirmModal';

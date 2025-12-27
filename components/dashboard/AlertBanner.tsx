@@ -71,7 +71,7 @@ export const AlertBanner = ({
         {onViewAlerts && (
           <button
             onClick={onViewAlerts}
-            className="flex items-center gap-1 text-xs sm:text-sm font-medium text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 transition-colors flex-shrink-0 self-start sm:self-center"
+            className="flex items-center gap-1 text-xs sm:text-sm font-medium text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 transition-colors flex-shrink-0 self-start sm:self-center cursor-pointer"
           >
             Voir les alertes
             <ChevronRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />

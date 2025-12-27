@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Skeleton, SkeletonStats } from '@/components/ui/Skeleton';
 import { CardKPI } from '@/components/ui/CardKPI';
 import { ActionCenter, SystemHealth, RecentActivity, StatsCards, AlertBanner } from '@/components';
@@ -8,14 +8,90 @@ import { Drawer } from '@/components/ui/Drawer';
 import { useUsers } from '@/hooks/users';
 import { useAuth } from '@/hooks/auth';
 import { Users, FileCheck, Wallet, Store, Briefcase, Box, GraduationCap, Tag } from 'lucide-react';
+import { UniversalSearch, type SearchResult } from '@/components/dashboard/UniversalSearch';
+import { ImpersonateMode, ImpersonateBanner } from '@/components/dashboard/ImpersonateMode';
+import { mockKPIData } from '@/components/dashboard/data';
 
 const DashboardPage = () => {
   const { user, isAuthenticated } = useAuth();
   const { users, isLoadingUsers, fetchUsers } = useUsers();
   const [hasLoaded, setHasLoaded] = useState(false);
   const [isAlertsDrawerOpen, setIsAlertsDrawerOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isImpersonateOpen, setIsImpersonateOpen] = useState(false);
+  const [isImpersonating, setIsImpersonating] = useState(false);
+  const [impersonateUser, setImpersonateUser] = useState<{ name: string; email: string } | null>(null);
+  const [timeRemaining, setTimeRemaining] = useState(7200); // 2h en secondes
   
   const isLoading = isLoadingUsers;
+
+  // Gestion du raccourci clavier ⌘K et événements personnalisés
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault();
+        setIsSearchOpen(true);
+      }
+      if (e.key === 'Escape') {
+        if (isSearchOpen) setIsSearchOpen(false);
+        if (isImpersonateOpen) setIsImpersonateOpen(false);
+      }
+    };
+    
+    const handleOpenSearch = () => {
+      setIsSearchOpen(true);
+    };
+
+    const handleOpenImpersonate = () => {
+      setIsImpersonateOpen(true);
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('openUniversalSearch', handleOpenSearch);
+    window.addEventListener('openImpersonate', handleOpenImpersonate);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('openUniversalSearch', handleOpenSearch);
+      window.removeEventListener('openImpersonate', handleOpenImpersonate);
+    };
+  }, [isSearchOpen, isImpersonateOpen]);
+
+  // Timer pour l'impersonation
+  useEffect(() => {
+    if (!isImpersonating) return;
+    const timer = setInterval(() => {
+      setTimeRemaining((prev) => {
+        if (prev <= 1) {
+          setIsImpersonating(false);
+          setImpersonateUser(null);
+          return 7200;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [isImpersonating]);
+
+  const handleSearchSelect = useCallback((result: SearchResult) => {
+    console.log('Résultat sélectionné:', result);
+    // Ici on naviguerait vers la page correspondante
+    // router.push(result.href || `/detail/${result.type}/${result.id}`);
+  }, []);
+
+  const handleImpersonateStart = useCallback((userId: string, motif: string) => {
+    console.log('Démarrage impersonation:', { userId, motif });
+    // Ici on appellerait l'API pour démarrer l'impersonation
+    setIsImpersonating(true);
+    setImpersonateUser({ name: 'Utilisateur Test', email: userId });
+    setTimeRemaining(7200);
+    setIsImpersonateOpen(false);
+  }, []);
+
+  const handleImpersonateStop = useCallback(() => {
+    setIsImpersonating(false);
+    setImpersonateUser(null);
+    setTimeRemaining(7200);
+  }, []);
 
   // Données des alertes
   const alertsData = [
@@ -36,93 +112,30 @@ const DashboardPage = () => {
     }
   }, [isAuthenticated, hasLoaded, user, fetchUsers]);
 
-  // Données mockées pour les KPI (à remplacer par de vraies données plus tard)
-  const kpiData = [
-    {
-      title: 'Membres',
-      value: 12847,
-      description: '4,521 actifs ce mois',
-      trend: { value: 8.2, label: 'vs mois dernier', isPositive: true },
-      icon: Users,
-      iconColor: 'green' as const,
-      backgroundColor: 'green' as const,
-    },
-    {
-      title: 'KYC en attente',
-      value: 47,
-      description: '12 SLA dépassés',
-      trend: { value: -15, label: 'vs semaine', isPositive: false },
-      icon: FileCheck,
-      iconColor: 'orange' as const,
-      backgroundColor: 'orange' as const,
-    },
-    {
-      title: 'Revenus du mois',
-      value: '156.2M',
-      description: 'FCFA - Abonnements + Marketplace',
-      trend: { value: 23.5, label: 'vs mois dernier', isPositive: true },
-      icon: Wallet,
-      iconColor: 'green' as const,
-      backgroundColor: 'green' as const,
-    },
-    {
-      title: 'GMV Marketplace',
-      value: '892.4M',
-      description: 'FCFA - 2,341 transactions',
-      trend: { value: 12.8, label: 'vs mois dernier', isPositive: true },
-      icon: Store,
-      iconColor: 'orange' as const,
-      backgroundColor: 'orange' as const,
-    },
-    {
-      title: 'Appels d\'Offres',
-      value: 89,
-      description: '23 en cours d\'attribution',
-      trend: { value: 5.3, label: 'vs mois dernier', isPositive: true },
-      icon: Briefcase,
-      iconColor: 'gray' as const,
-      backgroundColor: 'white' as const,
-    },
-    {
-      title: 'Incubateur',
-      value: 156,
-      description: 'Projets actifs - 4 cohortes',
-      trend: { value: 18, label: 'nouvelles candidatures', isPositive: true },
-      icon: Box,
-      iconColor: 'gray' as const,
-      backgroundColor: 'white' as const,
-    },
-    {
-      title: 'Formations',
-      value: 2847,
-      description: 'Inscriptions actives',
-      trend: { value: 32.1, label: 'vs mois dernier', isPositive: true },
-      icon: GraduationCap,
-      iconColor: 'gray' as const,
-      backgroundColor: 'white' as const,
-    },
-    {
-      title: 'Labels Made in CI',
-      value: 234,
-      description: '18 audits en cours',
-      trend: { value: 4.5, label: 'nouveaux ce mois', isPositive: true },
-      icon: Tag,
-      iconColor: 'gray' as const,
-      backgroundColor: 'white' as const,
-    },
-  ];
+  // Utiliser les KPIs depuis data.ts (inclut tous les nouveaux KPIs)
+  const kpiData = mockKPIData;
 
   return (
     <div className="space-y-6">
+      {/* Bannière impersonation */}
+      {isImpersonating && impersonateUser && (
+        <ImpersonateBanner
+          targetUser={impersonateUser}
+          onStop={handleImpersonateStop}
+          timeRemaining={timeRemaining}
+        />
+      )}
+
       {/* En-tête du dashboard */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">Cockpit</h1>
-          <p className="text-sm text-slate-500 mt-1">Vue système globale du Hub CPU-PME</p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100">Cockpit</h1>
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">Vue système globale du Hub CPU-PME</p>
         </div>
-        <div className="flex items-center gap-2 text-xs text-slate-500">
+        <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
           <span className="h-2 w-2 rounded-full bg-emerald-500"></span>
-          <span>Dernière mise à jour: il y a 2 min</span>
+          <span className="hidden sm:inline">Dernière mise à jour: il y a 2 min</span>
+          <span className="sm:hidden">Il y a 2 min</span>
         </div>
       </div>
 
@@ -137,7 +150,7 @@ const DashboardPage = () => {
         onViewAlerts={() => setIsAlertsDrawerOpen(true)}
       />
 
-      {/* Grille des KPI */}
+      {/* Grille des KPI - Tous les KPIs incluant les nouveaux */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {isLoading ? (
           <SkeletonStats />
@@ -207,6 +220,27 @@ const DashboardPage = () => {
           </div>
         </div>
       </Drawer>
+
+      {/* Recherche universelle */}
+      <UniversalSearch
+        isOpen={isSearchOpen}
+        onClose={() => setIsSearchOpen(false)}
+        onSelect={handleSearchSelect}
+      />
+
+      {/* Mode Impersonate */}
+      {user && (
+        <ImpersonateMode
+          isOpen={isImpersonateOpen}
+          onClose={() => setIsImpersonateOpen(false)}
+          onStart={handleImpersonateStart}
+          currentUser={{
+            id: user.id || '',
+            name: user.firstName && user.lastName ? `${user.firstName} ${user.lastName}` : user.email || 'Admin',
+            role: user.role || 'admin',
+          }}
+        />
+      )}
     </div>
   );
 };

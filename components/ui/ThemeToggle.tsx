@@ -92,7 +92,7 @@ export const ThemeToggle = () => {
   return (
     <button
       onClick={toggleTheme}
-      className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+      className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
       title={`Thème actuel: ${getThemeLabel()}. Cliquer pour passer à ${getNextThemeLabel()}`}
       aria-label={`Changer le thème. Actuel: ${getThemeLabel()}`}
     >

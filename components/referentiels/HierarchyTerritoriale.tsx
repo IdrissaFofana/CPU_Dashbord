@@ -15,6 +15,7 @@ import {
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Drawer } from '@/components/ui/Drawer';
+import { HierarchyActions } from './HierarchyActions';
 
 // Types pour la hiérarchie territoriale
 export interface Quartier {
@@ -253,6 +254,7 @@ const QuartierNode = ({
 // Composant Commune
 const CommuneNode = ({ 
   commune,
+  expanded,
   onToggle,
   onDelete,
   onAddVillage,
@@ -260,19 +262,20 @@ const CommuneNode = ({
   onDeleteQuartier
 }: { 
   commune: Commune;
+  expanded: Set<string>;
   onToggle: (id: string) => void;
   onDelete: (id: string) => void;
   onAddVillage: (communeId: string) => void;
   onToggleQuartier: (id: string) => void;
   onDeleteQuartier: (id: string) => void;
 }) => {
-  const [isExpanded, setIsExpanded] = useState(false);
+  const isExpanded = expanded.has(commune.id);
 
   return (
     <div className={`border-l-2 border-slate-200 dark:border-slate-700 ml-4 ${!commune.isActive ? 'opacity-60' : ''}`}>
       <div className="flex items-center justify-between py-2 pl-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
         <div className="flex items-center gap-2">
-          <button onClick={() => setIsExpanded(!isExpanded)} className="p-0.5">
+          <button onClick={() => onToggle(commune.id)} className="p-0.5">
             {isExpanded ? (
               <ChevronDown className="h-4 w-4 text-slate-400" />
             ) : (
@@ -319,6 +322,7 @@ const CommuneNode = ({
 // Composant Ville
 const VilleNode = ({ 
   ville,
+  expanded,
   onToggle,
   onDelete,
   onAddCommune,
@@ -329,6 +333,7 @@ const VilleNode = ({
   onDeleteQuartier
 }: { 
   ville: Ville;
+  expanded: Set<string>;
   onToggle: (id: string) => void;
   onDelete: (id: string) => void;
   onAddCommune: (villeId: string) => void;
@@ -338,13 +343,13 @@ const VilleNode = ({
   onToggleQuartier: (id: string) => void;
   onDeleteQuartier: (id: string) => void;
 }) => {
-  const [isExpanded, setIsExpanded] = useState(false);
+  const isExpanded = expanded.has(ville.id);
 
   return (
     <div className={`border-l-2 border-slate-200 dark:border-slate-700 ml-4 ${!ville.isActive ? 'opacity-60' : ''}`}>
       <div className="flex items-center justify-between py-2 pl-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
         <div className="flex items-center gap-2">
-          <button onClick={() => setIsExpanded(!isExpanded)} className="p-0.5">
+          <button onClick={() => onToggle(ville.id)} className="p-0.5">
             {isExpanded ? (
               <ChevronDown className="h-4 w-4 text-slate-400" />
             ) : (
@@ -378,7 +383,18 @@ const VilleNode = ({
             <CommuneNode 
               key={commune.id} 
               commune={commune}
-              onToggle={onToggleCommune}
+              expanded={expanded}
+              onToggle={(id) => {
+                setExpanded(prev => {
+                  const next = new Set(prev);
+                  if (next.has(id)) {
+                    next.delete(id);
+                  } else {
+                    next.add(id);
+                  }
+                  return next;
+                });
+              }}
               onDelete={onDeleteCommune}
               onAddVillage={onAddVillage}
               onToggleQuartier={onToggleQuartier}
@@ -394,6 +410,7 @@ const VilleNode = ({
 // Composant Région
 const RegionNode = ({ 
   region,
+  expanded,
   onToggle,
   onDelete,
   onAddVille,
@@ -407,6 +424,7 @@ const RegionNode = ({
   onDeleteQuartier
 }: { 
   region: Region;
+  expanded: Set<string>;
   onToggle: (id: string) => void;
   onDelete: (id: string) => void;
   onAddVille: (regionId: string) => void;
@@ -419,13 +437,13 @@ const RegionNode = ({
   onToggleQuartier: (id: string) => void;
   onDeleteQuartier: (id: string) => void;
 }) => {
-  const [isExpanded, setIsExpanded] = useState(false);
+  const isExpanded = expanded.has(region.id);
 
   return (
     <div className={`rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50 overflow-hidden ${!region.isActive ? 'opacity-60' : ''}`}>
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 p-3 sm:p-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
         <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-          <button onClick={() => setIsExpanded(!isExpanded)} className="p-0.5 flex-shrink-0">
+          <button onClick={() => onToggle(region.id)} className="p-0.5 flex-shrink-0">
             {isExpanded ? (
               <ChevronDown className="h-4 w-4 sm:h-5 sm:w-5 text-slate-400" />
             ) : (
@@ -469,7 +487,18 @@ const RegionNode = ({
             <VilleNode 
               key={ville.id} 
               ville={ville}
-              onToggle={onToggleVille}
+              expanded={expanded}
+              onToggle={(id) => {
+                setExpanded(prev => {
+                  const next = new Set(prev);
+                  if (next.has(id)) {
+                    next.delete(id);
+                  } else {
+                    next.add(id);
+                  }
+                  return next;
+                });
+              }}
               onDelete={onDeleteVille}
               onAddCommune={onAddCommune}
               onToggleCommune={onToggleCommune}
@@ -488,6 +517,8 @@ const RegionNode = ({
 // Composant principal
 export const HierarchyTerritoriale = () => {
   const [data, setData] = useState<Region[]>(territoireData);
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [expandedLevel, setExpandedLevel] = useState<number | undefined>(undefined);
   const [isAddDrawerOpen, setIsAddDrawerOpen] = useState(false);
   const [addType, setAddType] = useState<'region' | 'ville' | 'commune' | 'village'>('region');
   const [parentId, setParentId] = useState<string | null>(null);
@@ -583,6 +614,44 @@ export const HierarchyTerritoriale = () => {
     })));
   };
 
+  const handleExpandAll = () => {
+    const allIds = new Set<string>();
+    data.forEach(region => {
+      allIds.add(region.id);
+      region.villes.forEach(ville => {
+        allIds.add(ville.id);
+        ville.communes.forEach(commune => {
+          allIds.add(commune.id);
+          commune.quartiers.forEach(quartier => {
+            allIds.add(quartier.id);
+          });
+        });
+      });
+    });
+    setExpanded(allIds);
+    setExpandedLevel(undefined);
+  };
+
+  const handleCollapseAll = () => {
+    setExpanded(new Set());
+    setExpandedLevel(undefined);
+  };
+
+  const handleExpandToLevel = (level: number) => {
+    const allIds = new Set<string>();
+    data.forEach(region => {
+      if (level >= 1) allIds.add(region.id);
+      region.villes.forEach(ville => {
+        if (level >= 2) allIds.add(ville.id);
+        ville.communes.forEach(commune => {
+          if (level >= 3) allIds.add(commune.id);
+        });
+      });
+    });
+    setExpanded(allIds);
+    setExpandedLevel(level);
+  };
+
   const getDrawerTitle = () => {
     switch (addType) {
       case 'region': return 'Ajouter une région';
@@ -602,6 +671,12 @@ export const HierarchyTerritoriale = () => {
 
   return (
     <div className="space-y-4 sm:space-y-6">
+      <HierarchyActions
+        onExpandAll={handleExpandAll}
+        onCollapseAll={handleCollapseAll}
+        onExpandToLevel={handleExpandToLevel}
+        expandedLevel={expandedLevel}
+      />
       {/* En-tête */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
         <div className="min-w-0 flex-1">
@@ -643,7 +718,18 @@ export const HierarchyTerritoriale = () => {
           <RegionNode 
             key={region.id} 
             region={region}
-            onToggle={handleToggleRegion}
+            expanded={expanded}
+            onToggle={(id) => {
+              setExpanded(prev => {
+                const next = new Set(prev);
+                if (next.has(id)) {
+                  next.delete(id);
+                } else {
+                  next.add(id);
+                }
+                return next;
+              });
+            }}
             onDelete={handleDeleteRegion}
             onAddVille={(regionId) => handleOpenAddDrawer('ville', regionId)}
             onToggleVille={handleToggleVille}

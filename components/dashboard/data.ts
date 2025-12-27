@@ -1,7 +1,10 @@
 import { Task } from './ActionCenter';
 import { SystemMetric } from './SystemHealth';
 import { Activity } from './RecentActivity';
-import { Users, FileCheck, Wallet, Store, Briefcase, Box, GraduationCap, Tag } from 'lucide-react';
+import { 
+  Users, FileCheck, Wallet, Store, Briefcase, Box, GraduationCap, Tag,
+  FileStack, Workflow, AlertCircle, Clock, TrendingUp, Database, Activity as ActivityIcon, Shield
+} from 'lucide-react';
 
 // Types pour les données du dashboard
 export interface AlertData {
@@ -26,7 +29,7 @@ export interface StatsCardData {
   showTrend?: boolean;
 }
 
-// Tâches pour ActionCenter
+// Tâches pour ActionCenter - Toutes les files intégrées
 export const mockTasks: Task[] = [
   {
     id: '1',
@@ -38,6 +41,53 @@ export const mockTasks: Task[] = [
     slaColor: 'red',
     assigne: 'Non assigné',
     action: 'Valider document',
+  },
+  {
+    id: 'ticket-1',
+    module: 'Support',
+    moduleColor: 'orange',
+    objet: 'Ticket #1234 - Problème de connexion',
+    gravite: 'Haute',
+    sla: '4h restantes',
+    slaColor: 'orange',
+    assigne: 'Non assigné',
+    action: 'Traiter ticket',
+  },
+  {
+    id: 'moderation-1',
+    module: 'Modération',
+    moduleColor: 'orange',
+    objet: 'Annonce Marketplace #567 - Contenu suspect',
+    gravite: 'Moyenne',
+    sla: '6h restantes',
+    slaColor: 'orange',
+    assigne: 'Marie K.',
+    decision: 'en_attente',
+    motif: 'Contenu potentiellement trompeur - Vérification requise',
+    action: 'Modérer',
+  },
+  {
+    id: 'finance-1',
+    module: 'Financement',
+    moduleColor: 'green',
+    objet: 'Dossier financement #7892 - Analyse requise',
+    gravite: 'Haute',
+    sla: '8h restantes',
+    slaColor: 'orange',
+    assigne: 'Non assigné',
+    action: 'Analyser dossier',
+  },
+  {
+    id: 'certif-1',
+    module: 'Certification',
+    moduleColor: 'green',
+    objet: 'Demande certification - Société XYZ',
+    gravite: 'Moyenne',
+    sla: '2j restants',
+    slaColor: 'green',
+    assigne: 'Jean P.',
+    decision: 'en_attente',
+    action: 'Valider demande',
   },
   {
     id: '2',
@@ -59,6 +109,8 @@ export const mockTasks: Task[] = [
     sla: '1j restant',
     slaColor: 'green',
     assigne: 'Jean P.',
+    decision: 'approuve',
+    motif: 'Offre conforme aux critères - Attribution validée',
     action: 'Approuver',
   },
   {
@@ -385,6 +437,79 @@ export const mockKPIData: KPIData[] = [
     icon: Tag,
     iconColor: 'gray' as const,
     backgroundColor: 'white' as const,
+  },
+  // Nouveaux KPIs
+  {
+    title: 'Files en attente',
+    value: 156,
+    description: 'KYC: 47, Modération: 23, Audits: 18',
+    trend: { value: -8.5, label: 'vs semaine', isPositive: true },
+    icon: FileStack,
+    iconColor: 'orange' as const,
+    backgroundColor: 'orange' as const,
+  },
+  {
+    title: 'Jobs actifs',
+    value: 89,
+    description: 'Emails: 45, SMS: 23, Exports: 21',
+    trend: { value: 12.3, label: 'vs semaine', isPositive: false },
+    icon: Workflow,
+    iconColor: 'gray' as const,
+    backgroundColor: 'white' as const,
+  },
+  {
+    title: 'Erreurs système',
+    value: 12,
+    description: '3 critiques, 9 warnings',
+    trend: { value: -25, label: 'vs semaine', isPositive: true },
+    icon: AlertCircle,
+    iconColor: 'orange' as const,
+    backgroundColor: 'orange' as const,
+  },
+  {
+    title: 'SLA moyen',
+    value: '98.7%',
+    description: 'KYC: 95.2%, Modération: 99.1%',
+    trend: { value: 1.2, label: 'vs semaine', isPositive: true },
+    icon: Clock,
+    iconColor: 'green' as const,
+    backgroundColor: 'green' as const,
+  },
+  {
+    title: 'Financement',
+    value: 234,
+    description: 'Reçus: 89, Analyse: 45, Transmis: 67, Acceptés: 23, Refusés: 10',
+    trend: { value: 15.8, label: 'vs mois dernier', isPositive: true },
+    icon: TrendingUp,
+    iconColor: 'green' as const,
+    backgroundColor: 'green' as const,
+  },
+  {
+    title: 'Propriété Intellectuelle',
+    value: 45,
+    description: 'Dossiers: 32, Dépôts: 8, Alertes: 5',
+    trend: { value: 8.3, label: 'vs mois dernier', isPositive: true },
+    icon: Shield,
+    iconColor: 'gray' as const,
+    backgroundColor: 'white' as const,
+  },
+  {
+    title: 'Data Qualité',
+    value: '94.2%',
+    description: 'Profils complets: 12,045, Doublons: 234, Anomalies: 568',
+    trend: { value: 2.1, label: 'vs mois dernier', isPositive: true },
+    icon: Database,
+    iconColor: 'green' as const,
+    backgroundColor: 'green' as const,
+  },
+  {
+    title: 'Ops & Santé',
+    value: '99.8%',
+    description: 'Uptime: 99.8%, Latence: 45ms, Incidents: 2',
+    trend: { value: 0.1, label: 'vs semaine', isPositive: true },
+    icon: ActivityIcon,
+    iconColor: 'green' as const,
+    backgroundColor: 'green' as const,
   },
 ];
 

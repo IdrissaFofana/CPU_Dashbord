@@ -20,7 +20,7 @@ export const useTheme = () => {
     }
   }, []);
 
-  // Calculer le thème résolu (light ou dark)
+  // Calculer le thème résolu (light ou dark) et écouter les changements système
   useEffect(() => {
     const getResolvedTheme = (): 'light' | 'dark' => {
       if (theme === 'system') {
@@ -29,8 +29,40 @@ export const useTheme = () => {
       return theme;
     };
 
-    const resolved = getResolvedTheme();
-    setResolvedTheme(resolved);
+    const updateResolvedTheme = () => {
+      const resolved = getResolvedTheme();
+      setResolvedTheme(resolved);
+      
+      // Déclencher l'événement pour que ThemeContext applique le thème sur le DOM
+      // (ThemeContext gère l'application du thème pour éviter les conflits)
+      window.dispatchEvent(new Event('themechange'));
+    };
+
+    // Mettre à jour immédiatement
+    updateResolvedTheme();
+
+    // Si le thème est 'system', écouter les changements de préférences système
+    if (theme === 'system') {
+      const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+      
+      const handleSystemChange = () => {
+        updateResolvedTheme();
+      };
+
+      // Support pour les navigateurs modernes
+      if (mediaQuery.addEventListener) {
+        mediaQuery.addEventListener('change', handleSystemChange);
+        return () => {
+          mediaQuery.removeEventListener('change', handleSystemChange);
+        };
+      } else {
+        // Fallback pour les anciens navigateurs
+        mediaQuery.addListener(handleSystemChange);
+        return () => {
+          mediaQuery.removeListener(handleSystemChange);
+        };
+      }
+    }
   }, [theme]);
 
   const updateTheme = (newTheme: Theme) => {

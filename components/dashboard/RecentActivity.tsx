@@ -128,7 +128,7 @@ export const RecentActivity = ({
           <div className="border-t border-slate-200 dark:border-slate-800 px-6 py-3">
             <button
               onClick={() => setIsDrawerOpen(true)}
-              className="flex items-center gap-2 text-sm font-medium text-[color:var(--color-primary-700)] dark:text-emerald-400 hover:text-[color:var(--color-primary-800)] dark:hover:text-emerald-300 transition-colors w-full justify-center"
+              className="flex items-center gap-2 text-sm font-medium text-[color:var(--color-primary-700)] dark:text-emerald-400 hover:text-[color:var(--color-primary-800)] dark:hover:text-emerald-300 transition-colors w-full justify-center cursor-pointer"
             >
               Voir toutes les activités ({remainingCount} restantes)
               <ChevronRight className="h-4 w-4" />

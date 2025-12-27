@@ -10,6 +10,7 @@ import {
   Landmark,
   Plus,
   Trash2,
+  Edit2,
   GraduationCap,
   Lightbulb,
   Briefcase,
@@ -24,10 +25,13 @@ import {
   Banknote,
   Shield,
   Globe,
-  Flag
+  Flag,
+  Save
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Drawer } from '@/components/ui/Drawer';
+import { useToast } from '@/hooks/dashboard/useToast';
+import { ToastContainer } from '@/components/ui/Toast';
 
 // Types pour la hiérarchie des types de membres
 export interface SousProfil {
@@ -194,11 +198,13 @@ const SousProfilIcon = ({ icon }: { icon: string }) => {
 const SousProfilNode = ({ 
   sousProfil,
   onToggle,
-  onDelete
+  onDelete,
+  onEdit
 }: { 
   sousProfil: SousProfil;
   onToggle: (id: string) => void;
   onDelete: (id: string) => void;
+  onEdit: (sousProfil: SousProfil) => void;
 }) => {
   return (
     <div className={`flex items-center justify-between p-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors ${!sousProfil.isActive ? 'opacity-50' : ''}`}>
@@ -213,11 +219,19 @@ const SousProfilNode = ({
           )}
         </div>
       </div>
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2">
+        <button
+          onClick={() => onEdit(sousProfil)}
+          className="p-1.5 text-slate-400 hover:text-emerald-500 dark:text-slate-500 dark:hover:text-emerald-400 transition-colors"
+          aria-label="Modifier le sous-profil"
+        >
+          <Edit2 className="h-4 w-4" />
+        </button>
         <Switch checked={sousProfil.isActive} onChange={() => onToggle(sousProfil.id)} />
         <button
           onClick={() => onDelete(sousProfil.id)}
           className="p-1 text-slate-400 hover:text-red-500 dark:text-slate-500 dark:hover:text-red-400 transition-colors"
+          aria-label="Supprimer le sous-profil"
         >
           <Trash2 className="h-4 w-4" />
         </button>
@@ -231,16 +245,20 @@ const TypeMembreNode = ({
   typeMembre,
   onToggle,
   onDelete,
+  onEdit,
   onAddSousProfil,
   onToggleSousProfil,
-  onDeleteSousProfil
+  onDeleteSousProfil,
+  onEditSousProfil
 }: { 
   typeMembre: TypeMembre;
   onToggle: (id: string) => void;
   onDelete: (id: string) => void;
+  onEdit: (typeMembre: TypeMembre) => void;
   onAddSousProfil: (typeId: string) => void;
   onToggleSousProfil: (id: string) => void;
   onDeleteSousProfil: (id: string) => void;
+  onEditSousProfil: (sousProfil: SousProfil) => void;
 }) => {
   const [isExpanded, setIsExpanded] = useState(true);
 
@@ -271,6 +289,13 @@ const TypeMembreNode = ({
           </div>
         </div>
         <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto justify-end sm:justify-start flex-shrink-0">
+          <button
+            onClick={() => onEdit(typeMembre)}
+            className="p-1.5 text-slate-400 hover:text-emerald-500 dark:text-slate-500 dark:hover:text-emerald-400 transition-colors flex-shrink-0"
+            aria-label="Modifier le type de membre"
+          >
+            <Edit2 className="h-4 w-4" />
+          </button>
           <Switch checked={typeMembre.isActive} onChange={() => onToggle(typeMembre.id)} />
           <button
             onClick={() => onAddSousProfil(typeMembre.id)}
@@ -282,6 +307,7 @@ const TypeMembreNode = ({
           <button
             onClick={() => onDelete(typeMembre.id)}
             className="p-1.5 text-slate-400 hover:text-red-500 dark:text-slate-500 dark:hover:text-red-400 transition-colors flex-shrink-0"
+            aria-label="Supprimer le type de membre"
           >
             <Trash2 className="h-4 w-4" />
           </button>
@@ -302,6 +328,7 @@ const TypeMembreNode = ({
                 sousProfil={sp}
                 onToggle={onToggleSousProfil}
                 onDelete={onDeleteSousProfil}
+                onEdit={onEditSousProfil}
               />
             ))}
           </div>
@@ -313,12 +340,20 @@ const TypeMembreNode = ({
 
 // Composant principal
 export const HierarchyTypesMembres = () => {
+  const { toasts, showToast, removeToast } = useToast();
   const [data, setData] = useState<TypeMembre[]>(initialTypesMembres);
   const [isAddDrawerOpen, setIsAddDrawerOpen] = useState(false);
+  const [isEditDrawerOpen, setIsEditDrawerOpen] = useState(false);
   const [addType, setAddType] = useState<'type' | 'sousProfil'>('type');
+  const [editType, setEditType] = useState<'type' | 'sousProfil'>('type');
   const [parentId, setParentId] = useState<string | null>(null);
   const [newName, setNewName] = useState('');
   const [newDescription, setNewDescription] = useState('');
+  const [editName, setEditName] = useState('');
+  const [editDescription, setEditDescription] = useState('');
+  const [editMotif, setEditMotif] = useState('');
+  const [editingItem, setEditingItem] = useState<TypeMembre | SousProfil | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
 
   // Calculer les stats depuis l'état
   const stats = {
@@ -368,6 +403,73 @@ export const HierarchyTypesMembres = () => {
     })));
   };
 
+  // Ouvrir le drawer de modification pour un type de membre
+  const handleEditType = (typeMembre: TypeMembre) => {
+    setEditType('type');
+    setEditingItem(typeMembre);
+    setEditName(typeMembre.name);
+    setEditDescription(typeMembre.description);
+    setEditMotif('');
+    setIsEditDrawerOpen(true);
+  };
+
+  // Ouvrir le drawer de modification pour un sous-profil
+  const handleEditSousProfil = (sousProfil: SousProfil) => {
+    setEditType('sousProfil');
+    setEditingItem(sousProfil);
+    setEditName(sousProfil.name);
+    setEditDescription(sousProfil.description || '');
+    setEditMotif('');
+    setIsEditDrawerOpen(true);
+  };
+
+  // Sauvegarder les modifications
+  const handleSaveEdit = async () => {
+    if (!editName.trim()) {
+      showToast('Le nom est obligatoire', 'error');
+      return;
+    }
+
+    if (!editMotif.trim()) {
+      showToast('Le motif de modification est obligatoire', 'error');
+      return;
+    }
+
+    try {
+      setIsLoading(true);
+      await new Promise(resolve => setTimeout(resolve, 500));
+
+      if (editType === 'type' && editingItem && 'sousProfils' in editingItem) {
+        setData(prev => prev.map(tm => 
+          tm.id === editingItem.id 
+            ? { ...tm, name: editName, description: editDescription }
+            : tm
+        ));
+        showToast('Type de membre modifié avec succès', 'success');
+      } else if (editType === 'sousProfil' && editingItem) {
+        setData(prev => prev.map(tm => ({
+          ...tm,
+          sousProfils: tm.sousProfils.map(sp =>
+            sp.id === editingItem.id
+              ? { ...sp, name: editName, description: editDescription }
+              : sp
+          )
+        })));
+        showToast('Sous-profil modifié avec succès', 'success');
+      }
+
+      setIsEditDrawerOpen(false);
+      setEditingItem(null);
+      setEditName('');
+      setEditDescription('');
+      setEditMotif('');
+    } catch (error) {
+      showToast('Erreur lors de la modification', 'error');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
     <div className="space-y-4 sm:space-y-6">
       {/* En-tête */}
@@ -413,9 +515,11 @@ export const HierarchyTypesMembres = () => {
             typeMembre={typeMembre}
             onToggle={handleToggleType}
             onDelete={handleDeleteType}
+            onEdit={handleEditType}
             onAddSousProfil={(typeId) => handleOpenAddDrawer('sousProfil', typeId)}
             onToggleSousProfil={handleToggleSousProfil}
             onDeleteSousProfil={handleDeleteSousProfil}
+            onEditSousProfil={handleEditSousProfil}
           />
         ))}
       </div>
@@ -423,7 +527,11 @@ export const HierarchyTypesMembres = () => {
       {/* Drawer d'ajout */}
       <Drawer
         isOpen={isAddDrawerOpen}
-        onClose={() => setIsAddDrawerOpen(false)}
+        onClose={() => {
+          setIsAddDrawerOpen(false);
+          setNewName('');
+          setNewDescription('');
+        }}
         title={addType === 'type' ? 'Ajouter un type de membre' : 'Ajouter un sous-profil'}
         size="md"
       >
@@ -468,13 +576,117 @@ export const HierarchyTypesMembres = () => {
             </Button>
             <Button 
               variant="outline" 
-              onClick={() => setIsAddDrawerOpen(false)}
+              onClick={() => {
+                setIsAddDrawerOpen(false);
+                setNewName('');
+                setNewDescription('');
+              }}
             >
               Annuler
             </Button>
           </div>
         </div>
       </Drawer>
+
+      {/* Drawer de modification */}
+      <Drawer
+        isOpen={isEditDrawerOpen}
+        onClose={() => {
+          setIsEditDrawerOpen(false);
+          setEditingItem(null);
+          setEditName('');
+          setEditDescription('');
+          setEditMotif('');
+        }}
+        title={editType === 'type' ? 'Modifier le type de membre' : 'Modifier le sous-profil'}
+        size="md"
+      >
+        <div className="p-6 space-y-6">
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                Nom <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                placeholder={editType === 'type' ? 'Ex: Membre Partenaire' : 'Ex: Investisseur'}
+                className="w-full px-4 py-2.5 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                Description
+              </label>
+              <textarea
+                value={editDescription}
+                onChange={(e) => setEditDescription(e.target.value)}
+                placeholder="Description du type ou sous-profil"
+                rows={3}
+                className="w-full px-4 py-2.5 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent resize-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                Motif de modification <span className="text-red-500">*</span>
+              </label>
+              <textarea
+                value={editMotif}
+                onChange={(e) => setEditMotif(e.target.value)}
+                placeholder="Indiquez le motif de cette modification..."
+                rows={3}
+                className="w-full px-4 py-2.5 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent resize-none"
+                required
+              />
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Le motif est obligatoire pour toute modification
+              </p>
+            </div>
+          </div>
+
+          <div className="flex gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
+            <Button 
+              variant="primary" 
+              className="flex-1"
+              onClick={handleSaveEdit}
+              disabled={!editName.trim() || !editMotif.trim() || isLoading}
+            >
+              {isLoading ? (
+                <>
+                  <Save className="h-4 w-4 mr-2 animate-spin" />
+                  Enregistrement...
+                </>
+              ) : (
+                <>
+                  <Save className="h-4 w-4 mr-2" />
+                  Enregistrer
+                </>
+              )}
+            </Button>
+            <Button 
+              variant="outline" 
+              onClick={() => {
+                setIsEditDrawerOpen(false);
+                setEditingItem(null);
+                setEditName('');
+                setEditDescription('');
+                setEditMotif('');
+              }}
+              disabled={isLoading}
+            >
+              Annuler
+            </Button>
+          </div>
+        </div>
+      </Drawer>
+
+      {/* Container des toasts */}
+      {toasts.length > 0 && (
+        <ToastContainer toasts={toasts} onRemove={removeToast} />
+      )}
     </div>
   );
 };
