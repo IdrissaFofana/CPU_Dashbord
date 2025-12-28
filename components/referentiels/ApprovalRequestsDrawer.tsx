@@ -95,7 +95,7 @@ export function ApprovalRequestsDrawer({
                     </div>
                     <div className="flex gap-2">
                       <Button
-                        variant="destructive"
+                        variant="danger"
                         size="sm"
                         onClick={() => {
                           if (rejectMotif[request.id]?.trim()) {

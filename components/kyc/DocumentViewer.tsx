@@ -36,7 +36,7 @@ interface DocumentViewerProps {
 }
 
 export function DocumentViewer({
-  document,
+  document: doc,
   documents,
   isOpen,
   onClose,
@@ -54,7 +54,7 @@ export function DocumentViewer({
       setZoom(100);
       setRotation(0);
     }
-  }, [document.id, isOpen]);
+  }, [doc.id, isOpen]);
 
   // Gestion du plein écran
   useEffect(() => {
@@ -81,13 +81,13 @@ export function DocumentViewer({
 
   const handleDownload = useCallback(() => {
     const link = document.createElement('a');
-    link.href = document.url;
-    link.download = document.nom;
+    link.href = doc.url;
+    link.download = doc.nom;
     link.click();
   }, [document]);
 
   const handleOpenInNewTab = useCallback(() => {
-    window.open(document.url, '_blank');
+    window.open(doc.url, '_blank');
   }, [document]);
 
   const handleReset = useCallback(() => {
@@ -96,7 +96,7 @@ export function DocumentViewer({
   }, []);
 
   // Déterminer le type de fichier
-  const fileExtension = document.nom.split('.').pop()?.toLowerCase() || '';
+  const fileExtension = doc.nom.split('.').pop()?.toLowerCase() || '';
   const isImage = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(fileExtension);
   const isPdf = fileExtension === 'pdf';
 
@@ -123,7 +123,6 @@ export function DocumentViewer({
       onClose={onClose}
       title="Visionneuse de document"
       size="xl"
-      className={isFullscreen ? 'fixed inset-0 z-50' : ''}
     >
       <div className="flex flex-col h-full">
         {/* Barre d'outils */}
@@ -131,7 +130,7 @@ export function DocumentViewer({
           <div className="flex items-center gap-2 flex-1 min-w-0">
             <FileText className="h-4 w-4 text-slate-400 flex-shrink-0" />
             <span className="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">
-              {document.nom}
+              {doc.nom}
             </span>
             {documents.length > 1 && (
               <Badge variant="outline" className="text-xs ml-2">
@@ -271,14 +270,14 @@ export function DocumentViewer({
               >
                 {isPdf ? (
                   <iframe
-                    src={document.url}
+                    src={doc.url}
                     className="w-full h-[600px] border-0 rounded"
-                    title={document.nom}
+                    title={doc.nom}
                   />
                 ) : isImage ? (
                   <img
-                    src={document.url}
-                    alt={document.nom}
+                    src={doc.url}
+                    alt={doc.nom}
                     className="max-w-full max-h-full object-contain"
                     style={{
                       transform: `rotate(${rotation}deg)`,
@@ -291,7 +290,7 @@ export function DocumentViewer({
                       Prévisualisation non disponible pour ce type de fichier
                     </p>
                     <p className="text-xs text-slate-500 dark:text-slate-500">
-                      {document.nom}
+                      {doc.nom}
                     </p>
                     <div className="mt-4 flex gap-2">
                       <Button
@@ -331,7 +330,7 @@ export function DocumentViewer({
                         Nom
                       </label>
                       <p className="text-sm text-slate-900 dark:text-slate-100 mt-1 break-words">
-                        {document.nom}
+                        {doc.nom}
                       </p>
                     </div>
 
@@ -340,7 +339,7 @@ export function DocumentViewer({
                         Type
                       </label>
                       <p className="text-sm text-slate-900 dark:text-slate-100 mt-1">
-                        {document.type}
+                        {doc.type}
                       </p>
                     </div>
 
@@ -367,7 +366,7 @@ export function DocumentViewer({
                         Date d'upload
                       </label>
                       <p className="text-sm text-slate-900 dark:text-slate-100 mt-1">
-                        {formatDate(document.dateUpload)}
+                        {formatDate(doc.dateUpload)}
                       </p>
                     </div>
 
@@ -379,45 +378,45 @@ export function DocumentViewer({
                         <Badge
                           variant="outline"
                           className={`text-xs ${
-                            document.statut === 'valide'
+                            doc.statut === 'valide'
                               ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-200'
-                              : document.statut === 'invalide'
+                              : doc.statut === 'invalide'
                               ? 'border-red-500 bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400'
                               : 'border-yellow-500 bg-yellow-50 dark:bg-yellow-900/20 text-yellow-700 dark:text-yellow-400'
                           }`}
                         >
-                          {document.statut === 'valide'
+                          {doc.statut === 'valide'
                             ? 'Valide'
-                            : document.statut === 'invalide'
+                            : doc.statut === 'invalide'
                             ? 'Invalide'
                             : 'En attente'}
                         </Badge>
                       </div>
                     </div>
 
-                    {document.verifiePar && (
+                    {doc.verifiePar && (
                       <div>
                         <label className="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wide">
                           Vérifié par
                         </label>
                         <p className="text-sm text-slate-900 dark:text-slate-100 mt-1">
-                          {document.verifiePar}
+                          {doc.verifiePar}
                         </p>
-                        {document.dateVerification && (
+                        {doc.dateVerification && (
                           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                            Le {formatDate(document.dateVerification)}
+                            Le {formatDate(doc.dateVerification)}
                           </p>
                         )}
                       </div>
                     )}
 
-                    {document.commentaires && (
+                    {doc.commentaires && (
                       <div>
                         <label className="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wide">
                           Commentaires
                         </label>
                         <p className="text-sm text-slate-900 dark:text-slate-100 mt-1 break-words">
-                          {document.commentaires}
+                          {doc.commentaires}
                         </p>
                       </div>
                     )}

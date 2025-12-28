@@ -104,13 +104,13 @@ export function validateImportData(
     }
 
     // Validations spécifiques par type
-    if (type === 'sitesWeb') {
+    if (type === 'siteWeb') {
       if (row.url && !/^https?:\/\/.+/.test(row.url)) {
         detail.errors?.push('URL invalide (doit commencer par http:// ou https://)');
       }
     }
 
-    if (type === 'typesMembres') {
+    if (type === 'typeMembre') {
       if (row.cotisationAnnuelle && isNaN(Number(row.cotisationAnnuelle))) {
         detail.errors?.push('Cotisation annuelle doit être un nombre');
       }

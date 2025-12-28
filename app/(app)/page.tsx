@@ -154,7 +154,7 @@ const DashboardPage = () => {
   // Handler pour exporter les données
   const handleExportData = useCallback((type: 'kpis' | 'alerts' | 'all') => {
     try {
-      let data: any[] = [];
+      let data: any[] | { kpis: any[]; alerts: any[]; stats: any[] } = [];
       let filename = '';
 
       switch (type) {
@@ -182,11 +182,16 @@ const DashboardPage = () => {
         a.click();
         URL.revokeObjectURL(url);
       } else {
-        // Export CSV
-        const headers = Object.keys(data[0] || {});
+        // Export CSV - data est forcément un tableau ici
+        const dataArray = data as any[];
+        if (dataArray.length === 0) {
+          showToast('Aucune donnée à exporter', 'warning');
+          return;
+        }
+        const headers = Object.keys(dataArray[0] || {});
         const csv = [
           headers.join(','),
-          ...data.map(row => headers.map(header => {
+          ...dataArray.map(row => headers.map(header => {
             const value = (row as any)[header];
             return typeof value === 'string' ? `"${value.replace(/"/g, '""')}"` : value;
           }).join(','))

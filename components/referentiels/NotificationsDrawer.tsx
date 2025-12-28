@@ -71,7 +71,7 @@ export function NotificationsDrawer({
               {notifications.length} notification(s)
             </p>
             {unreadCount > 0 && (
-              <Badge variant="destructive" className="text-xs">
+              <Badge variant="red" className="text-xs">
                 {unreadCount} non lue(s)
               </Badge>
             )}
