@@ -384,17 +384,7 @@ const VilleNode = ({
               key={commune.id} 
               commune={commune}
               expanded={expanded}
-              onToggle={(id) => {
-                setExpanded(prev => {
-                  const next = new Set(prev);
-                  if (next.has(id)) {
-                    next.delete(id);
-                  } else {
-                    next.add(id);
-                  }
-                  return next;
-                });
-              }}
+              onToggle={onToggleCommune}
               onDelete={onDeleteCommune}
               onAddVillage={onAddVillage}
               onToggleQuartier={onToggleQuartier}
@@ -488,17 +478,7 @@ const RegionNode = ({
               key={ville.id} 
               ville={ville}
               expanded={expanded}
-              onToggle={(id) => {
-                setExpanded(prev => {
-                  const next = new Set(prev);
-                  if (next.has(id)) {
-                    next.delete(id);
-                  } else {
-                    next.add(id);
-                  }
-                  return next;
-                });
-              }}
+              onToggle={onToggleVille}
               onDelete={onDeleteVille}
               onAddCommune={onAddCommune}
               onToggleCommune={onToggleCommune}
@@ -522,6 +502,19 @@ export const HierarchyTerritoriale = () => {
   const [isAddDrawerOpen, setIsAddDrawerOpen] = useState(false);
   const [addType, setAddType] = useState<'region' | 'ville' | 'commune' | 'village'>('region');
   const [parentId, setParentId] = useState<string | null>(null);
+
+  // Handler pour toggle l'expansion (affichage/masquage)
+  const handleToggleExpand = (id: string) => {
+    setExpanded(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  };
   const [newName, setNewName] = useState('');
   const [newZone, setNewZone] = useState<Region['zone']>('Sud');
 
@@ -719,17 +712,7 @@ export const HierarchyTerritoriale = () => {
             key={region.id} 
             region={region}
             expanded={expanded}
-            onToggle={(id) => {
-              setExpanded(prev => {
-                const next = new Set(prev);
-                if (next.has(id)) {
-                  next.delete(id);
-                } else {
-                  next.add(id);
-                }
-                return next;
-              });
-            }}
+            onToggle={handleToggleExpand}
             onDelete={handleDeleteRegion}
             onAddVille={(regionId) => handleOpenAddDrawer('ville', regionId)}
             onToggleVille={handleToggleVille}

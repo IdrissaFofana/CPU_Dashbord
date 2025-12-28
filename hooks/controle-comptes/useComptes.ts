@@ -194,10 +194,25 @@ export function useComptes(
           return sortConfig.direction === 'asc' ? aValue - bValue : bValue - aValue;
         }
         
-        if (aValue instanceof Date && bValue instanceof Date) {
+        // Vérifier si les valeurs sont des dates (string ou Date)
+        const tryParseDate = (value: any): Date | null => {
+          if (value && typeof value === 'object' && 'getTime' in value && typeof value.getTime === 'function') {
+            const date = value as Date;
+            return !isNaN(date.getTime()) ? date : null;
+          }
+          if (typeof value === 'string') {
+            const date = new Date(value);
+            return !isNaN(date.getTime()) ? date : null;
+          }
+          return null;
+        };
+        
+        const aDate = tryParseDate(aValue);
+        const bDate = tryParseDate(bValue);
+        if (aDate && bDate) {
           return sortConfig.direction === 'asc' 
-            ? aValue.getTime() - bValue.getTime() 
-            : bValue.getTime() - aValue.getTime();
+            ? aDate.getTime() - bDate.getTime() 
+            : bDate.getTime() - aDate.getTime();
         }
         
         // Pour les dates en string

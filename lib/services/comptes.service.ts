@@ -1,5 +1,6 @@
 import { axiosMockInstance } from '@/lib/axios.instance';
-import type { User360Data, WorkflowData } from '@/app/(app)/controle-comptes/types';
+import type { User360Data } from '@/app/(app)/controle-comptes/types';
+import type { WorkflowData } from '@/components/controle-comptes';
 
 // Types pour les réponses API
 export interface CompteResponse {

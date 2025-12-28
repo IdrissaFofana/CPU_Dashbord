@@ -37,7 +37,7 @@ import {
   StarOff,
   BarChart3,
   GitCompare,
-  Tag,
+  Tag as TagIcon,
   FileSpreadsheet,
   FileJson,
   FileType,
@@ -101,6 +101,17 @@ import { getHistoryForReferentiel, getVersionsForReferentiel, getPendingChangeRe
 import type { ReferentielHistory, ReferentielVersion, ReferentielChangeRequest } from './types';
 
 type TabType = 'regions' | 'secteurs' | 'typesMembres' | 'sitesWeb';
+
+// Helper pour convertir TabType en format attendu par les fonctions
+const convertTabTypeToReferentielType = (tabType: TabType): 'region' | 'secteur' | 'typeMembre' | 'siteWeb' => {
+  const mapping: Record<TabType, 'region' | 'secteur' | 'typeMembre' | 'siteWeb'> = {
+    regions: 'region',
+    secteurs: 'secteur',
+    typesMembres: 'typeMembre',
+    sitesWeb: 'siteWeb',
+  };
+  return mapping[tabType];
+};
 
 interface Tab {
   id: TabType;
@@ -641,8 +652,9 @@ export default function ReferentielsPage() {
 
   const handleViewHistory = useCallback((item: Region | Secteur | TypeMembre | SiteWeb) => {
     setSelectedItem(item);
-    const history = getHistoryForReferentiel(item.id, activeTab);
-    const versions = getVersionsForReferentiel(item.id, activeTab);
+    const referentielType = convertTabTypeToReferentielType(activeTab);
+    const history = getHistoryForReferentiel(item.id, referentielType);
+    const versions = getVersionsForReferentiel(item.id, referentielType);
     setHistoryData(history);
     setVersionsData(versions);
     setIsHistoryOpen(true);
@@ -650,7 +662,8 @@ export default function ReferentielsPage() {
 
   const handleViewDependencies = useCallback((item: Region | Secteur | TypeMembre | SiteWeb) => {
     setSelectedItem(item);
-    const deps = canDelete(item.id, activeTab);
+    const referentielType = convertTabTypeToReferentielType(activeTab);
+    const deps = canDelete(item.id, referentielType);
     setDependencies(deps.dependencies);
     setIsDependenciesOpen(true);
   }, [activeTab]);
@@ -865,7 +878,7 @@ export default function ReferentielsPage() {
             >
               <AlertCircle className="h-4 w-4" />
               <span className="hidden sm:inline">Approbations</span>
-              <Badge variant="destructive" className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-xs">
+              <Badge variant="red" className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-xs">
                 {pendingRequests.length}
               </Badge>
             </Button>
@@ -892,7 +905,7 @@ export default function ReferentielsPage() {
             >
               <Bell className="h-4 w-4" />
               <span className="hidden sm:inline">Notifications</span>
-              <Badge variant="destructive" className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-xs">
+              <Badge variant="red" className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-xs">
                 {unreadNotificationsCount}
               </Badge>
             </Button>
@@ -1609,7 +1622,7 @@ export default function ReferentielsPage() {
         isOpen={isImportOpen}
         onClose={() => setIsImportOpen(false)}
         onImport={handleImport}
-        type={activeTab}
+        type={convertTabTypeToReferentielType(activeTab)}
         requiredFields={getRequiredFields()}
       />
 
@@ -1623,7 +1636,7 @@ export default function ReferentielsPage() {
           }}
           onDuplicate={handleDuplicateConfirm}
           originalData={selectedItem}
-          type={activeTab}
+          type={convertTabTypeToReferentielType(activeTab)}
         />
       )}
 
@@ -1651,8 +1664,8 @@ export default function ReferentielsPage() {
           }}
           dependencies={dependencies}
           itemName={selectedItem.libelle}
-          canDelete={canDelete(selectedItem.id, activeTab).canDelete}
-          reason={canDelete(selectedItem.id, activeTab).reason}
+          canDelete={canDelete(selectedItem.id, convertTabTypeToReferentielType(activeTab)).canDelete}
+          reason={canDelete(selectedItem.id, convertTabTypeToReferentielType(activeTab)).reason}
         />
       )}
 
@@ -1661,7 +1674,7 @@ export default function ReferentielsPage() {
         isOpen={isTemplatesOpen}
         onClose={() => setIsTemplatesOpen(false)}
         onApply={handleApplyTemplate}
-        type={activeTab}
+        type={convertTabTypeToReferentielType(activeTab)}
       />
 
       {/* Stats Drawer */}
@@ -1677,7 +1690,7 @@ export default function ReferentielsPage() {
         isOpen={isAdvancedSearchOpen}
         onClose={() => setIsAdvancedSearchOpen(false)}
         onSearch={handleAdvancedSearch}
-        type={activeTab}
+        type={convertTabTypeToReferentielType(activeTab)}
       />
 
       {/* Export Drawer */}

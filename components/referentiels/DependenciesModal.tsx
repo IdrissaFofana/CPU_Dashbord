@@ -92,7 +92,7 @@ export function DependenciesModal({
                                 <p className="text-xs text-slate-500 dark:text-slate-400">{item.type}</p>
                               </div>
                               {item.link && (
-                                <Button variant="ghost" size="sm" asChild>
+                                <Button variant="ghost" size="sm" >
                                   <a href={item.link} target="_blank" rel="noopener noreferrer">
                                     <ExternalLink className="h-3 w-3" />
                                   </a>

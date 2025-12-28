@@ -9,7 +9,7 @@ export interface ConfirmModalProps {
   onClose: () => void;
   onConfirm: () => void;
   title: string;
-  message: string;
+  message: string | React.ReactNode;
   confirmText?: string;
   cancelText?: string;
   variant?: 'danger' | 'warning' | 'info' | 'success';
@@ -100,9 +100,9 @@ export const ConfirmModal = ({
               <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
                 {title}
               </h3>
-              <p className="mt-2 text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+              <div className="mt-2 text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
                 {message}
-              </p>
+              </div>
             </div>
 
             {/* Close button */}

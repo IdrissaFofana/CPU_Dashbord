@@ -84,6 +84,7 @@ export interface Media {
   tags: string[];
   uploadedBy: string;
   uploadedAt: string;
+  updatedAt?: string;
   usageCount: number;
   siteId: string;
 }
