@@ -26,6 +26,17 @@ export function MswInit({ children }: { children: React.ReactNode }) {
             onUnhandledRequest: (request, print) => {
               // Ne pas logger les requêtes vers _next, statiques, etc.
               const url = new URL(request.url);
+              
+              // Ne pas intercepter les requêtes vers l'API réelle (api.cpupme.com)
+              if (url.hostname.includes('api.cpupme.com') || url.hostname.includes('cpupme.com')) {
+                return;
+              }
+              
+              // Ne pas intercepter les routes d'authentification (utilisent l'API réelle)
+              if (url.pathname.includes('/auth/')) {
+                return;
+              }
+              
               if (!url.pathname.startsWith('/api') && !url.pathname.startsWith('/_next')) {
                 return;
               }
