@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import authService from '@/lib/services/auth.service';
-import { LoginDto, RegisterDto } from '@/lib/dtos/auth';
+import { LoginDto } from '@/lib/dtos/auth';
 import { AuthResponse, User } from '@/lib/interfaces';
 
 interface UseAuthReturn {
@@ -11,7 +11,6 @@ interface UseAuthReturn {
   isLoading: boolean;
   error: Error | null;
   login: (credentials: LoginDto) => Promise<AuthResponse>;
-  register: (userData: RegisterDto) => Promise<AuthResponse>;
   logout: () => Promise<void>;
   refreshToken: () => Promise<AuthResponse>;
   getProfile: () => Promise<User>;
@@ -110,27 +109,6 @@ export const useAuth = (): UseAuthReturn => {
   }, []);
 
   /**
-   * Inscription
-   */
-  const register = useCallback(async (userData: RegisterDto): Promise<AuthResponse> => {
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      const response = await authService.register(userData);
-      setUser(response.user ?? null);
-      setIsAuthenticated(true);
-      return response;
-    } catch (err) {
-      const error = err instanceof Error ? err : new Error('Erreur lors de l\'inscription');
-      setError(error);
-      throw error;
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  /**
    * Déconnexion
    */
   const logout = useCallback(async (): Promise<void> => {
@@ -210,7 +188,6 @@ export const useAuth = (): UseAuthReturn => {
     isLoading,
     error,
     login,
-    register,
     logout,
     refreshToken,
     getProfile,

@@ -236,7 +236,7 @@ const DashboardPage = () => {
           onStart={handleImpersonateStart}
           currentUser={{
             id: user.id || '',
-            name: user.firstName && user.lastName ? `${user.firstName} ${user.lastName}` : user.email || 'Admin',
+            name: user.name || (user.firstName && user.lastName ? `${user.firstName} ${user.lastName}` : user.email || 'Admin'),
             role: user.role || 'admin',
           }}
         />

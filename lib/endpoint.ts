@@ -3,14 +3,14 @@
  * Base URL configurée dans axios.instance.ts
  */
 
-const prefixApi = '';
+const prefixApi = '/api';
 
 /**
  * Endpoints pour l'authentification
  */
 export const AuthEndpoint = {
   login: `${prefixApi}/auth/login`,
-  register: `${prefixApi}/auth/register`,
+  verifyToken: `${prefixApi}/auth/verify-token`,
   profile: `${prefixApi}/auth/profile`,
   refresh: `${prefixApi}/auth/refresh`,
   logout: `${prefixApi}/auth/logout`,

@@ -104,8 +104,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }
 
   const displayName =
-    user?.firstName || user?.lastName
-      ? `${user?.firstName ?? ''} ${user?.lastName ?? ''}`.trim()
+    user?.name || (user?.firstName && user?.lastName)
+      ? user?.name || `${user?.firstName ?? ''} ${user?.lastName ?? ''}`.trim()
       : user?.email;
 
   // Formater le rôle pour l'affichage

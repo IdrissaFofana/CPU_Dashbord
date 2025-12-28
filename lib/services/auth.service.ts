@@ -1,46 +1,99 @@
-import axiosInstance from '@/lib/axios.instance';
-import { AuthResponse, User } from '@/lib/interfaces';
-import { LoginDto, RegisterDto } from '@/lib/dtos/auth';
+import { axiosRealInstance } from '@/lib/axios.instance';
+import { AuthResponse, User, BackendAuthResponse, BackendRefreshResponse, Admin } from '@/lib/interfaces';
+import { LoginDto } from '@/lib/dtos/auth';
+import { AuthEndpoint } from '@/lib/endpoint';
+
+// Helper pour extraire les données de la réponse (gère la double imbrication)
+const extractAuthData = (responseData: any): { access_token: string; refresh_token: string; expires_in: number; token_type: string; admin?: Admin } => {
+  // Structure double imbrication: { success: true, data: { success: true, data: {...} } }
+  if (responseData?.data?.data?.access_token) {
+    return responseData.data.data;
+  }
+  // Structure simple: { success: true, data: {...} }
+  if (responseData?.data?.access_token) {
+    return responseData.data;
+  }
+  // Structure directe: {...}
+  if (responseData?.access_token) {
+    return responseData;
+  }
+  throw new Error('Structure de réponse invalide');
+};
 
 const authService = {
   async login(credentials: LoginDto): Promise<AuthResponse> {
-    const response = await axiosInstance.post<{ data: AuthResponse }>('/auth/login', credentials);
-    const authData = response.data.data;
+    const response = await axiosRealInstance.post<BackendAuthResponse>(AuthEndpoint.login, credentials);
+    
+    // Extraire les données en gérant la double imbrication
+    let backendData;
+    try {
+      backendData = extractAuthData(response.data);
+    } catch (error) {
+      console.error('Réponse invalide du serveur:', response.data);
+      throw new Error('Réponse invalide du serveur');
+    }
+
+    if (!backendData.access_token || !backendData.admin) {
+      console.error('Données manquantes dans la réponse:', backendData);
+      throw new Error('Réponse invalide du serveur');
+    }
+
+    const { access_token, refresh_token, expires_in, token_type, admin } = backendData;
+    
+    // Convertir l'admin en User pour la compatibilité
+    const user: User = {
+      id: admin.id,
+      email: admin.email,
+      name: admin.name,
+      role: admin.role,
+      status: admin.status,
+      created_at: admin.created_at,
+      updated_at: admin.updated_at,
+      deleted_at: admin.deleted_at,
+    };
     
     // Stocker le token et l'utilisateur
     if (typeof window !== 'undefined') {
-      localStorage.setItem('authToken', authData.accessToken);
-      if (authData.refreshToken) {
-        localStorage.setItem('refreshToken', authData.refreshToken);
+      localStorage.setItem('authToken', access_token);
+      if (refresh_token) {
+        localStorage.setItem('refreshToken', refresh_token);
       }
-      if (authData.user) {
-        localStorage.setItem('user', JSON.stringify(authData.user));
-      }
+      localStorage.setItem('user', JSON.stringify(user));
     }
     
-    return authData;
-  },
-
-  async register(userData: RegisterDto): Promise<AuthResponse> {
-    const response = await axiosInstance.post<{ data: AuthResponse }>('/auth/register', userData);
-    const authData = response.data.data;
-    
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('authToken', authData.accessToken);
-      if (authData.refreshToken) {
-        localStorage.setItem('refreshToken', authData.refreshToken);
-      }
-      if (authData.user) {
-        localStorage.setItem('user', JSON.stringify(authData.user));
-      }
-    }
-    
-    return authData;
+    return {
+      accessToken: access_token,
+      refreshToken: refresh_token,
+      expiresIn: expires_in,
+      tokenType: token_type,
+      user,
+      admin,
+    };
   },
 
   async getProfile(): Promise<User> {
-    const response = await axiosInstance.get<{ data: User }>('/auth/profile');
-    const user = response.data.data;
+    const response = await axiosRealInstance.get<{ success: boolean; data: { success: boolean; data: Admin } }>(AuthEndpoint.profile);
+    
+    // Structure de réponse: { success: true, data: { success: true, data: Admin } }
+    // ou directement: { success: true, data: Admin }
+    const admin = response.data?.data?.data || response.data?.data;
+    
+    if (!admin || !admin.id) {
+      console.error('Réponse invalide du serveur pour le profil:', response.data);
+      throw new Error('Réponse invalide du serveur');
+    }
+    
+    // Convertir l'admin en User pour la compatibilité
+    const user: User = {
+      id: admin.id,
+      email: admin.email,
+      name: admin.name,
+      role: admin.role,
+      status: admin.status,
+      created_at: admin.created_at,
+      updated_at: admin.updated_at,
+      deleted_at: admin.deleted_at,
+    };
     
     if (typeof window !== 'undefined') {
       localStorage.setItem('user', JSON.stringify(user));
@@ -55,27 +108,49 @@ const authService = {
       throw new Error('Aucun refresh token disponible');
     }
     
-    const response = await axiosInstance.post<{ data: AuthResponse }>('/auth/refresh', { refreshToken });
-    const authData = response.data.data;
+    const response = await axiosRealInstance.post<any>(AuthEndpoint.refresh, {
+      refresh_token: refreshToken,
+    });
+    
+    // Extraire les données en gérant les différentes structures possibles
+    let backendData;
+    try {
+      backendData = extractAuthData(response.data);
+    } catch (error) {
+      console.error('Réponse invalide du serveur pour refresh:', response.data);
+      throw new Error('Réponse invalide du serveur');
+    }
+
+    const { access_token, refresh_token, expires_in, token_type } = backendData;
     
     if (typeof window !== 'undefined') {
-      localStorage.setItem('authToken', authData.accessToken);
-      if (authData.refreshToken) {
-        localStorage.setItem('refreshToken', authData.refreshToken);
-      }
-      if (authData.user) {
-        localStorage.setItem('user', JSON.stringify(authData.user));
+      localStorage.setItem('authToken', access_token);
+      if (refresh_token) {
+        localStorage.setItem('refreshToken', refresh_token);
       }
     }
     
-    return authData;
+    return {
+      accessToken: access_token,
+      refreshToken: refresh_token,
+      expiresIn: expires_in,
+      tokenType: token_type,
+    };
   },
 
-  logout(): void {
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('authToken');
-      localStorage.removeItem('refreshToken');
-      localStorage.removeItem('user');
+  async logout(): Promise<void> {
+    try {
+      // Appeler l'endpoint de logout du backend
+      await axiosRealInstance.post(AuthEndpoint.logout);
+    } catch (error) {
+      console.error('Erreur lors de la déconnexion:', error);
+      // Continuer quand même à nettoyer le localStorage
+    } finally {
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('authToken');
+        localStorage.removeItem('refreshToken');
+        localStorage.removeItem('user');
+      }
     }
   },
 

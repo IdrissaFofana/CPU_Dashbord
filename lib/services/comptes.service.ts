@@ -1,4 +1,4 @@
-import axiosInstance from '@/lib/axios.instance';
+import { axiosMockInstance } from '@/lib/axios.instance';
 import type { User360Data, WorkflowData } from '@/app/(app)/controle-comptes/types';
 
 // Types pour les réponses API
@@ -29,7 +29,7 @@ const comptesService = {
     page?: number;
     limit?: number;
   }): Promise<CompteResponse> {
-    const response = await axiosInstance.get<CompteResponse>('/comptes', { params });
+    const response = await axiosMockInstance.get<CompteResponse>('/comptes', { params });
     return response.data;
   },
 
@@ -37,7 +37,7 @@ const comptesService = {
    * Récupérer un compte par ID
    */
   async getById(id: string): Promise<CompteResponse> {
-    const response = await axiosInstance.get<CompteResponse>(`/comptes/${id}`);
+    const response = await axiosMockInstance.get<CompteResponse>(`/comptes/${id}`);
     return response.data;
   },
 
@@ -45,7 +45,7 @@ const comptesService = {
    * Récupérer les données USER-360 d'un compte
    */
   async getUser360(id: string): Promise<User360Data> {
-    const response = await axiosInstance.get<User360Response>(`/comptes/${id}/user360`);
+    const response = await axiosMockInstance.get<User360Response>(`/comptes/${id}/user360`);
     return response.data.data;
   },
 
@@ -53,7 +53,7 @@ const comptesService = {
    * Changer l'affiliation d'un compte
    */
   async changerAffiliation(id: string, data: WorkflowData): Promise<WorkflowResponse> {
-    const response = await axiosInstance.post<WorkflowResponse>(
+    const response = await axiosMockInstance.post<WorkflowResponse>(
       `/comptes/${id}/changer-affiliation`,
       data
     );
@@ -64,7 +64,7 @@ const comptesService = {
    * Changer l'abonnement d'un compte
    */
   async changerAbonnement(id: string, data: WorkflowData): Promise<WorkflowResponse> {
-    const response = await axiosInstance.post<WorkflowResponse>(
+    const response = await axiosMockInstance.post<WorkflowResponse>(
       `/comptes/${id}/changer-abonnement`,
       data
     );
@@ -75,7 +75,7 @@ const comptesService = {
    * Changer le statut d'un compte
    */
   async changerStatut(id: string, data: WorkflowData): Promise<WorkflowResponse> {
-    const response = await axiosInstance.post<WorkflowResponse>(
+    const response = await axiosMockInstance.post<WorkflowResponse>(
       `/comptes/${id}/changer-statut`,
       data
     );
@@ -86,7 +86,7 @@ const comptesService = {
    * Bannir un compte (nécessite double-approbation)
    */
   async bannir(id: string, data: WorkflowData): Promise<WorkflowResponse> {
-    const response = await axiosInstance.post<WorkflowResponse>(
+    const response = await axiosMockInstance.post<WorkflowResponse>(
       `/comptes/${id}/bannir`,
       data
     );
@@ -97,7 +97,7 @@ const comptesService = {
    * Appliquer une sanction sur un module
    */
   async sanctionnerModule(id: string, data: WorkflowData): Promise<WorkflowResponse> {
-    const response = await axiosInstance.post<WorkflowResponse>(
+    const response = await axiosMockInstance.post<WorkflowResponse>(
       `/comptes/${id}/sanction-module`,
       data
     );
@@ -108,7 +108,7 @@ const comptesService = {
    * Fusionner deux comptes
    */
   async fusionnerDoublons(id: string, data: WorkflowData): Promise<WorkflowResponse> {
-    const response = await axiosInstance.post<WorkflowResponse>(
+    const response = await axiosMockInstance.post<WorkflowResponse>(
       `/comptes/${id}/fusionner`,
       data
     );
@@ -119,7 +119,7 @@ const comptesService = {
    * Recalculer les droits et quotas d'un compte
    */
   async recalculerDroits(id: string): Promise<CompteResponse> {
-    const response = await axiosInstance.post<CompteResponse>(
+    const response = await axiosMockInstance.post<CompteResponse>(
       `/comptes/${id}/recalculer-droits`
     );
     return response.data;
@@ -134,7 +134,7 @@ const comptesService = {
     dateDebut?: string;
     dateFin?: string;
   }): Promise<{ data: any[] }> {
-    const response = await axiosInstance.get<{ data: any[] }>(
+    const response = await axiosMockInstance.get<{ data: any[] }>(
       `/comptes/${id}/historique`,
       { params }
     );
