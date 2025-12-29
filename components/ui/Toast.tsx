@@ -77,7 +77,7 @@ export const Toast = ({ message, type = 'info', duration = 5000, onClose }: Toas
       }`}
     >
       <div
-        className={`flex items-start gap-4 rounded-xl border ${config.borderColor} ${config.bgColor} px-5 py-5 shadow-2xl min-w-[360px] max-w-md`}
+        className={`flex items-start gap-3 sm:gap-4 rounded-xl border ${config.borderColor} ${config.bgColor} px-3 sm:px-5 py-4 sm:py-5 shadow-2xl min-w-[280px] sm:min-w-[360px] max-w-[calc(100vw-2rem)] sm:max-w-md`}
       >
         {/* Icône avec fond gradient */}
         <div className={`flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-lg ${config.iconBg} shadow-sm`}>

@@ -145,7 +145,7 @@ export function FindReplaceDrawer({ isOpen, onClose, onReplace, availableFields 
                       {result.field}
                     </Badge>
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <p className="text-xs text-slate-500 dark:text-slate-400 mb-1">Avant</p>
                       <p className="text-sm text-slate-700 dark:text-slate-300 line-through">

@@ -64,7 +64,7 @@ export function ComparisonDrawer({ isOpen, onClose, item1, item2, item1Name, ite
                   </Badge>
                 )}
               </div>
-              <div className="grid grid-cols-2 gap-4 mt-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-2">
                 <div>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mb-1">Avant</p>
                   <p className="text-sm text-slate-700 dark:text-slate-300">

@@ -40,7 +40,8 @@ import {
   Calendar,
   CheckSquare,
   Square,
-  MapPin
+  MapPin,
+  Tag
 } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -67,6 +68,7 @@ import { HierarchyTree } from './HierarchyTree';
 import { User360 } from '@/components/controle-comptes/User360';
 import { ActionsMenu } from '@/components/controle-comptes/ActionsMenu';
 import { WorkflowModal, type WorkflowType, type WorkflowData } from '@/components/controle-comptes/WorkflowModal';
+import { PlansDrawer } from '@/components/controle-comptes/PlansDrawer';
 import { getUser360Data } from './user360-data';
 import { useComptes, type AllComptes, type Filters, type SortConfig } from '@/hooks/controle-comptes/useComptes';
 import { usePagination } from '@/hooks/controle-comptes/usePagination';
@@ -205,6 +207,7 @@ export default function ControleComptesPage() {
   const [isWorkflowOpen, setIsWorkflowOpen] = useState(false);
   const [workflowType, setWorkflowType] = useState<WorkflowType>('changer_affiliation');
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
+  const [isPlansDrawerOpen, setIsPlansDrawerOpen] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
   const [selectedComptes, setSelectedComptes] = useState<Set<string>>(new Set()); // Pour actions en lot
   const [isLoading, setIsLoading] = useState(false);
@@ -650,7 +653,17 @@ export default function ControleComptesPage() {
           >
             <Download className="h-4 w-4" />
             <span className="hidden sm:inline">Exporter</span>
-        </Button>
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setIsPlansDrawerOpen(true)}
+            className="gap-2"
+            aria-label="Afficher les plans"
+          >
+            <Tag className="h-4 w-4" />
+            <span className="hidden sm:inline">Plans</span>
+          </Button>
         </div>
       </header>
 
@@ -1786,6 +1799,12 @@ export default function ControleComptesPage() {
       )}
 
       {/* Workflow Modal */}
+      {/* Drawer des Plans */}
+      <PlansDrawer 
+        isOpen={isPlansDrawerOpen}
+        onClose={() => setIsPlansDrawerOpen(false)}
+      />
+
       {selectedCompte && (
         <WorkflowModal
           isOpen={isWorkflowOpen}
@@ -2106,134 +2125,6 @@ export default function ControleComptesPage() {
       {toasts.length > 0 && (
         <ToastContainer toasts={toasts} onRemove={removeToast} />
       )}
-
-      {/* Section Tarification */}
-      <div className="mt-12 pt-8 border-t border-slate-200 dark:border-slate-800">
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-8 shadow-sm">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {/* Plans Membres */}
-            <div className="space-y-6">
-              <div>
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-2">
-                  Plans Membres
-                </h2>
-                <p className="text-sm text-slate-600 dark:text-slate-400">
-                  Pour les individus et entreprises
-                </p>
-              </div>
-              
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                {/* Plan Basic */}
-                <div className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 p-5">
-                  <div className="mb-4">
-                    <span className="inline-block bg-orange-500 text-white rounded-full px-3 py-1 text-xs font-semibold">
-                      Basic
-                    </span>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-                      1 000 FCFA/mois
-                    </p>
-                    <p className="text-sm text-slate-600 dark:text-slate-400">
-                      10 000 FCFA/an
-                    </p>
-                  </div>
-                </div>
-
-                {/* Plan Argent */}
-                <div className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 p-5">
-                  <div className="mb-4">
-                    <span className="inline-block bg-slate-500 text-white rounded-full px-3 py-1 text-xs font-semibold">
-                      Argent
-                    </span>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-                      5 000 FCFA/mois
-                    </p>
-                    <p className="text-sm text-slate-600 dark:text-slate-400">
-                      50 000 FCFA/an
-                    </p>
-                  </div>
-                </div>
-
-                {/* Plan Or */}
-                <div className="bg-amber-50 dark:bg-amber-900/20 rounded-lg border-2 border-amber-300 dark:border-amber-600 p-5">
-                  <div className="mb-4">
-                    <span className="inline-block bg-amber-500 text-white rounded-full px-3 py-1 text-xs font-semibold">
-                      Or
-                    </span>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-                      10 000 FCFA/mois
-                    </p>
-                    <p className="text-sm text-slate-600 dark:text-slate-400">
-                      100 000 FCFA/an
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Plans Organisations */}
-            <div className="space-y-6">
-              <div>
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-2">
-                  Plans Organisations
-                </h2>
-                <p className="text-sm text-slate-600 dark:text-slate-400">
-                  Pour les coopératives, associations et fédérations
-                </p>
-              </div>
-              
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {/* Plan Coopérative / Association / GIE */}
-                <div className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 p-5">
-                  <div className="mb-4">
-                    <span className="inline-block bg-cyan-500 text-white rounded-full px-3 py-1 text-xs font-semibold">
-                      Coopérative / Association / GIE
-                    </span>
-                  </div>
-                  <div className="space-y-1 mb-4">
-                    <p className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-                      17 500 FCFA/mois
-                    </p>
-                    <p className="text-sm text-slate-600 dark:text-slate-400">
-                      210 000 FCFA/an
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-emerald-600 dark:text-emerald-400">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                    <span>Accès Basic inclus pour les membres</span>
-                  </div>
-                </div>
-
-                {/* Plan Fédération */}
-                <div className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 p-5">
-                  <div className="mb-4">
-                    <span className="inline-block bg-purple-500 text-white rounded-full px-3 py-1 text-xs font-semibold">
-                      Fédération
-                    </span>
-                  </div>
-                  <div className="space-y-1 mb-4">
-                    <p className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-                      30 000 FCFA/mois
-                    </p>
-                    <p className="text-sm text-slate-600 dark:text-slate-400">
-                      360 000 FCFA/an
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-emerald-600 dark:text-emerald-400">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                    <span>Accès Basic inclus pour les membres</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }

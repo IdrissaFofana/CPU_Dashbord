@@ -5,7 +5,7 @@
  * Inclut validation des documents, décisions KYC, audits de conformité
  */
 
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import {
   FileCheck,
   Search,
@@ -22,10 +22,13 @@ import {
   AlertCircle,
   ChevronUp,
   ChevronDown,
+  ChevronRight,
   Settings,
   Calendar,
   User,
+  Users,
   Building,
+  Building2,
   Heart,
   Landmark,
   Mail,
@@ -37,6 +40,7 @@ import {
   X,
   MoreVertical,
   ExternalLink,
+  CalendarClock,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -50,13 +54,14 @@ import { usePagination } from '@/hooks/controle-comptes/usePagination';
 import { useKYCFilters } from '@/hooks/kyc/useKYCFilters';
 import { useCache } from '@/hooks/dashboard/useCache';
 import { useAsync } from '@/hooks/common/useAsync';
-import { mockKYCRequests, kycStats, type KYCRequest, type KYCStatus, type KYCType } from './data';
+import { mockKYCRequests, kycStats, type KYCRequest, type KYCStatus, type KYCType, type KYCModule } from './data';
 import { DocumentViewer } from '@/components/kyc/DocumentViewer';
 import { KYCStatsCards } from '@/components/kyc/KYCStatsCards';
 import { KYCSkeleton } from '@/components/kyc/KYCSkeleton';
 import { exportToCSV } from '@/utils/export';
+import { kycRequirements, moduleGatingRules, expirableDocuments } from './kycRequirements';
 
-type TabType = 'toutes' | 'en_attente' | 'en_revue' | 'approuve' | 'rejete' | 'suspendu';
+type TabType = 'toutes' | 'en_attente' | 'en_revue' | 'approuve' | 'rejete' | 'documents_expirant' | 'exigences_kyc';
 
 interface Tab {
   id: TabType;
@@ -72,7 +77,8 @@ const tabs: Tab[] = [
   { id: 'en_revue', label: 'En revue', icon: Eye, count: kycStats.enRevue, color: 'blue' },
   { id: 'approuve', label: 'Approuvées', icon: CheckCircle2, count: kycStats.approuve, color: 'emerald' },
   { id: 'rejete', label: 'Rejetées', icon: XCircle, count: kycStats.rejete, color: 'red' },
-  { id: 'suspendu', label: 'Suspendues', icon: AlertTriangle, count: kycStats.suspendu, color: 'amber' },
+  { id: 'documents_expirant', label: 'Documents expirant', icon: CalendarClock, count: kycStats.documentsExpirant, color: 'orange' },
+  { id: 'exigences_kyc', label: 'Exigences KYC', icon: Shield, count: kycStats.exigencesKYC, color: 'purple' },
 ];
 
 // Badge de statut KYC
@@ -143,6 +149,8 @@ const TypeBadge = ({ type }: { type: KYCType }) => {
     entreprise: { icon: Building, label: 'Entreprise', class: 'border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400' },
     association: { icon: Heart, label: 'Association', class: 'border-pink-200 dark:border-pink-800 bg-pink-50 dark:bg-pink-900/20 text-pink-700 dark:text-pink-400' },
     institutionnel: { icon: Landmark, label: 'Institutionnel', class: 'border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400' },
+    cooperative: { icon: Users, label: 'Coopérative', class: 'border-purple-200 dark:border-purple-800 bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-400' },
+    federation: { icon: Building2, label: 'Fédération', class: 'border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-900/20 text-indigo-700 dark:text-indigo-400' },
   };
   const { icon: Icon, label, class: className } = config[type];
 
@@ -188,15 +196,24 @@ export default function KYCConformitePage() {
   });
   const [filters, setFilters] = useState<{
     type: KYCType[];
+    module: KYCModule[];
     niveau: KYCRequest['niveau'][];
     priorite: KYCRequest['priorite'][];
     region: string[];
   }>({
     type: [],
+    module: [],
     niveau: [],
     priorite: [],
     region: [],
   });
+  // Initialiser avec tous les modules expandés par défaut pour une meilleure UX
+  const [selectedModule, setSelectedModule] = useState<KYCModule | 'tous'>('tous');
+  const [expandedModules, setExpandedModules] = useState<Set<KYCModule | 'tous'>>(new Set(['tous']));
+  const [expandedTypes, setExpandedTypes] = useState<Set<string>>(new Set());
+  // État pour la navigation dans la section Exigences KYC
+  const [selectedMemberTypeForRequirements, setSelectedMemberTypeForRequirements] = useState<KYCType | 'tous'>('tous');
+  const [expandedLevels, setExpandedLevels] = useState<Set<string>>(new Set(['minimum', 'standard', 'renforce']));
   const [documentsState, setDocumentsState] = useState<Record<string, KYCRequest['documents']>>({});
   const [isValidatingDoc, setIsValidatingDoc] = useState<string | null>(null);
   const [isInvalidateModalOpen, setIsInvalidateModalOpen] = useState(false);
@@ -260,6 +277,74 @@ export default function KYCConformitePage() {
     sortConfig,
   });
 
+  // Fonction de groupement par module → type → statut
+  const groupedData = useMemo(() => {
+    const grouped: Record<KYCModule, Record<KYCType, Record<KYCStatus, KYCRequest[]>>> = {} as any;
+    
+    filteredData.forEach(request => {
+      const module = request.module;
+      const type = request.type;
+      const statut = request.statut;
+      
+      if (!grouped[module]) {
+        grouped[module] = {} as any;
+      }
+      if (!grouped[module][type]) {
+        grouped[module][type] = {} as any;
+      }
+      if (!grouped[module][type][statut]) {
+        grouped[module][type][statut] = [];
+      }
+      
+      grouped[module][type][statut].push(request);
+    });
+    
+    return grouped;
+  }, [filteredData]);
+
+  // Obtenir les modules disponibles avec leurs statistiques
+  const modulesStats = useMemo(() => {
+    const modules: Record<KYCModule, { total: number; byType: Record<KYCType, number>; byStatus: Record<KYCStatus, number> }> = {} as any;
+    
+    filteredData.forEach(request => {
+      const module = request.module;
+      if (!modules[module]) {
+        modules[module] = {
+          total: 0,
+          byType: {} as any,
+          byStatus: {} as any,
+        };
+      }
+      modules[module].total++;
+      modules[module].byType[request.type] = (modules[module].byType[request.type] || 0) + 1;
+      modules[module].byStatus[request.statut] = (modules[module].byStatus[request.statut] || 0) + 1;
+    });
+    
+    return modules;
+  }, [filteredData]);
+
+  // Labels des modules
+  const moduleLabels: Record<KYCModule, string> = {
+    financement: 'Financement',
+    marketplace: 'Marketplace',
+    appels_offres: 'Appels d\'Offres',
+    incubateur: 'Incubateur',
+    formation: 'Formation',
+    evenements: 'Événements',
+    data_hub: 'Data Hub',
+    made_in_ci: 'Made in CI',
+  };
+
+  // Labels des types de membres
+  const typeLabels: Record<KYCType, string> = {
+    individuel: 'Individuel',
+    entreprise: 'Entreprise',
+    association: 'Association',
+    institutionnel: 'Institutionnel',
+    cooperative: 'Coopérative',
+    federation: 'Fédération',
+  };
+
   // Pagination
   const {
     currentPage,
@@ -290,6 +375,39 @@ export default function KYCConformitePage() {
     if (sortConfig.field !== field) return Settings;
     return sortConfig.direction === 'asc' ? ChevronUp : ChevronDown;
   }, [sortConfig]);
+
+  // Handler pour changer de module (sélection dans la sidebar)
+  const handleModuleChange = useCallback((module: KYCModule | 'tous') => {
+    setSelectedModule(module);
+    // Auto-expand le module sélectionné
+    setExpandedModules(prev => new Set([module]));
+  }, []);
+
+  // Handler pour toggle module dans l'accordéon
+  const toggleModule = useCallback((module: KYCModule | 'tous') => {
+    setExpandedModules(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(module)) {
+        newSet.delete(module);
+      } else {
+        newSet.add(module);
+      }
+      return newSet;
+    });
+  }, []);
+
+  const toggleType = useCallback((module: KYCModule | 'tous', type: KYCType) => {
+    const key = `${module}-${type}`;
+    setExpandedTypes(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(key)) {
+        newSet.delete(key);
+      } else {
+        newSet.add(key);
+      }
+      return newSet;
+    });
+  }, []);
 
   // Handler pour voir les détails
   const handleViewDetails = useCallback((request: KYCRequest) => {
@@ -692,12 +810,12 @@ export default function KYCConformitePage() {
 
   // Handler pour sélectionner tout
   const handleSelectAll = useCallback(() => {
-    if (selectedRequests.size === paginatedData.length) {
+    if (selectedRequests.size === filteredData.length && filteredData.length > 0) {
       setSelectedRequests(new Set());
     } else {
-      setSelectedRequests(new Set(paginatedData.map(r => r.id)));
+      setSelectedRequests(new Set(filteredData.map(r => r.id)));
     }
-  }, [selectedRequests, paginatedData]);
+  }, [selectedRequests, filteredData]);
 
   // Handler pour appliquer un template
   const handleApplyTemplate = useCallback((template: typeof infoTemplates[0]) => {
@@ -905,10 +1023,12 @@ export default function KYCConformitePage() {
 
       {/* Onglets */}
       <div className="border-b border-slate-200 dark:border-slate-800">
-        <nav className="flex gap-4 sm:gap-8 overflow-x-auto scrollbar-hide" aria-label="Onglets KYC">
+        <nav className="flex flex-wrap gap-1.5 sm:gap-2 md:gap-4 lg:gap-6" aria-label="Onglets KYC">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
+            // Raccourcir les labels pour mobile
+            const shortLabel = tab.label.length > 12 ? tab.label.split(' ')[0] : tab.label;
 
             return (
               <button
@@ -917,16 +1037,17 @@ export default function KYCConformitePage() {
                   setActiveTab(tab.id);
                   goToPage(1);
                 }}
-                className={`flex items-center gap-2 py-3 px-1 border-b-2 whitespace-nowrap transition-colors ${
+                className={`flex items-center gap-1 sm:gap-1.5 py-2 sm:py-3 px-1.5 sm:px-1 border-b-2 whitespace-nowrap transition-colors ${
                   isActive
                     ? 'border-emerald-500 dark:border-emerald-400 text-emerald-600 dark:text-emerald-400'
                     : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600'
                 }`}
               >
-                <Icon className={`h-4 w-4 ${isActive ? 'text-emerald-500 dark:text-emerald-400' : ''}`} />
-                <span className="text-sm font-medium">{tab.label}</span>
+                <Icon className={`h-3.5 w-3.5 sm:h-4 sm:w-4 flex-shrink-0 ${isActive ? 'text-emerald-500 dark:text-emerald-400' : ''}`} />
+                <span className="text-[10px] sm:text-xs md:text-sm font-medium hidden sm:inline">{tab.label}</span>
+                <span className="text-[10px] font-medium sm:hidden">{shortLabel}</span>
                 <span
-                  className={`px-2 py-0.5 text-xs font-semibold rounded-full ${
+                  className={`px-1 sm:px-1.5 md:px-2 py-0.5 text-[10px] sm:text-xs font-semibold rounded-full flex-shrink-0 ${
                     isActive
                       ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400'
                       : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
@@ -940,288 +1061,604 @@ export default function KYCConformitePage() {
         </nav>
       </div>
 
-      {/* Tableau des demandes KYC */}
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full" role="table" aria-label="Tableau des demandes KYC">
-            <thead className="bg-gradient-to-r from-slate-50 to-slate-100/50 dark:from-slate-800 dark:to-slate-800/50 border-b-2 border-slate-200 dark:border-slate-700 sticky top-0 z-10">
-              <tr>
-                <th className="px-4 py-4 text-left text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider w-12">
-                  <input
-                    type="checkbox"
-                    checked={selectedRequests.size === paginatedData.length && paginatedData.length > 0}
-                    onChange={handleSelectAll}
-                    className="rounded border-slate-300 dark:border-slate-600 text-emerald-600 focus:ring-emerald-500"
-                    aria-label="Sélectionner tout"
-                  />
-                </th>
-                <th className="px-4 py-4 text-left text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+      {/* Vue Exigences KYC */}
+      {activeTab === 'exigences_kyc' ? (
+        <div className="flex flex-col lg:flex-row gap-4">
+          {/* Sidebar - Navigation par type de membre */}
+          <aside className="w-full lg:w-64 flex-shrink-0">
+            <div className="sticky top-4 space-y-4">
+              {/* Types de membres */}
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+                <div className="p-4 border-b border-slate-200 dark:border-slate-800 bg-gradient-to-r from-blue-50 to-blue-100/50 dark:from-blue-900/20 dark:to-blue-900/10">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wide">
+                    Types de membres
+                  </h3>
+                </div>
+                <nav className="p-2" aria-label="Navigation types de membres">
                   <button
-                    onClick={() => handleSort('id')}
-                    className="flex items-center gap-1.5 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors font-semibold"
-                    aria-label="Trier par ID"
+                    onClick={() => setSelectedMemberTypeForRequirements('tous')}
+                    className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-lg transition-colors mb-1 ${
+                      selectedMemberTypeForRequirements === 'tous'
+                        ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 font-semibold'
+                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                    }`}
                   >
-                    ID
-                    {(() => {
-                      const SortIcon = getSortIcon('id');
-                      return <SortIcon className="h-3.5 w-3.5" />;
-                    })()}
+                    <FileText className="h-4 w-4" />
+                    <span className="text-sm">Tous les types</span>
                   </button>
-                </th>
-                <th className="px-4 py-4 text-left text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-                  <button
-                    onClick={() => handleSort('compteNom')}
-                    className="flex items-center gap-1.5 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors font-semibold"
-                    aria-label="Trier par compte"
-                  >
-                    Compte
-                    {(() => {
-                      const SortIcon = getSortIcon('compteNom');
-                      return <SortIcon className="h-3.5 w-3.5" />;
-                    })()}
-                  </button>
-                </th>
-                <th className="px-4 py-4 text-left text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider hidden md:table-cell">
-                  Type
-                </th>
-                <th className="px-4 py-4 text-left text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider hidden lg:table-cell">
-                  Niveau
-                </th>
-                <th className="px-4 py-4 text-left text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-                  <button
-                    onClick={() => handleSort('statut')}
-                    className="flex items-center gap-1.5 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors font-semibold"
-                    aria-label="Trier par statut"
-                  >
-                    Statut
-                    {(() => {
-                      const SortIcon = getSortIcon('statut');
-                      return <SortIcon className="h-3.5 w-3.5" />;
-                    })()}
-                  </button>
-                </th>
-                <th className="px-4 py-4 text-left text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider hidden lg:table-cell">
-                  Priorité
-                </th>
-                <th className="px-4 py-4 text-left text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider hidden lg:table-cell">
-                  Score
-                </th>
-                <th className="px-4 py-4 text-left text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider hidden lg:table-cell">
-                  <button
-                    onClick={() => handleSort('dateSoumission')}
-                    className="flex items-center gap-1.5 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors font-semibold"
-                    aria-label="Trier par date"
-                  >
-                    Date
-                    {(() => {
-                      const SortIcon = getSortIcon('dateSoumission');
-                      return <SortIcon className="h-3.5 w-3.5" />;
-                    })()}
-                  </button>
-                </th>
-                <th className="px-4 py-4 text-right text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/50" role="rowgroup">
-              {paginatedData.length === 0 ? (
-                <tr>
-                  <td colSpan={10} className="px-4 py-16 text-center">
-                    <div className="flex flex-col items-center gap-4">
-                      <div className="p-4 rounded-full bg-slate-100 dark:bg-slate-800">
-                        <FileCheck className="h-8 w-8 text-slate-400 dark:text-slate-500" />
+                  {kycRequirements.map((memberType) => {
+                    const typeIcon = memberType.type === 'individuel' ? User :
+                      memberType.type === 'entreprise' ? Building :
+                      memberType.type === 'association' ? Heart :
+                      memberType.type === 'cooperative' ? Users :
+                      memberType.type === 'federation' ? Building2 :
+                      Landmark;
+                    const Icon = typeIcon;
+                    const isActive = selectedMemberTypeForRequirements === memberType.type;
+                    
+                    return (
+                      <button
+                        key={memberType.type}
+                        onClick={() => setSelectedMemberTypeForRequirements(memberType.type)}
+                        className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-lg transition-colors mb-1 ${
+                          isActive
+                            ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 font-semibold'
+                            : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                        }`}
+                      >
+                        <Icon className="h-4 w-4" />
+                        <span className="text-sm">{typeLabels[memberType.type] || memberType.type}</span>
+                      </button>
+                    );
+                  })}
+                </nav>
+              </div>
+
+              {/* Documents expirables */}
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+                <div className="p-4 border-b border-slate-200 dark:border-slate-800 bg-gradient-to-r from-orange-50 to-orange-100/50 dark:from-orange-900/20 dark:to-orange-900/10">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wide flex items-center gap-2">
+                    <CalendarClock className="h-4 w-4 text-orange-600 dark:text-orange-400" />
+                    Documents expirables
+                  </h3>
+                </div>
+                <div className="p-4">
+                  <div className="space-y-2 max-h-[200px] overflow-y-auto">
+                    {expirableDocuments.map((doc, index) => (
+                      <div key={index} className="p-2 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50">
+                        <div className="flex items-center gap-2">
+                          <FileText className="h-3 w-3 text-slate-400 dark:text-slate-500 flex-shrink-0" />
+                          <span className="text-xs text-slate-700 dark:text-slate-300">{doc}</span>
+                        </div>
                       </div>
-                      <div>
-                        <p className="text-base font-medium text-slate-700 dark:text-slate-300">Aucune demande KYC trouvée</p>
-                        <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                          Essayez de modifier vos filtres ou votre recherche
-                        </p>
+                    ))}
+                  </div>
+                  <div className="mt-3 p-2 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded text-xs text-amber-700 dark:text-amber-400">
+                    <strong>Règle :</strong> Alertes J-30 / J-7 / J0
+                  </div>
+                </div>
+              </div>
+            </div>
+          </aside>
+
+          {/* Contenu principal */}
+          <div className="flex-1 min-w-0 space-y-6">
+            {/* Règles de gating par module */}
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+              <div className="p-4 sm:p-6 border-b border-slate-200 dark:border-slate-800 bg-gradient-to-r from-emerald-50 to-emerald-100/50 dark:from-emerald-900/20 dark:to-emerald-900/10">
+                <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                  <Shield className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                  Accès aux modules par niveau KYC
+                </h2>
+                <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">Règles de gating pour chaque module</p>
+              </div>
+              <div className="p-4 sm:p-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {moduleGatingRules.map((rule, index) => (
+                    <div key={index} className="p-4 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50">
+                      <div className="flex items-start justify-between mb-2">
+                        <h3 className="font-semibold text-slate-900 dark:text-slate-100">{rule.module}</h3>
+                        <LevelBadge level={rule.kycLevel} />
+                      </div>
+                      <p className="text-sm text-slate-600 dark:text-slate-400 mb-3">{rule.description}</p>
+                      <div className="space-y-1">
+                        <p className="text-xs font-medium text-slate-700 dark:text-slate-300">Exigences supplémentaires :</p>
+                        <ul className="list-disc list-inside space-y-1 text-xs text-slate-600 dark:text-slate-400">
+                          {rule.additionalRequirements.map((req, i) => (
+                            <li key={i}>{req}</li>
+                          ))}
+                        </ul>
                       </div>
                     </div>
-                  </td>
-                </tr>
-              ) : (
-                paginatedData.map((request) => (
-                  <tr
-                    key={request.id}
-                    className="group transition-all duration-200 hover:bg-slate-50/80 dark:hover:bg-slate-800/30 hover:shadow-sm"
-                    role="row"
-                  >
-                    <td className="px-4 py-4" role="gridcell">
-                      <code className="text-xs font-mono bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
-                        {request.id}
-                      </code>
-                    </td>
-                    <td className="px-4 py-4" role="gridcell">
-                      <div className="flex items-center gap-3">
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-1">
-                            <code className="text-xs font-mono bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md text-slate-600 dark:text-slate-400">
-                              {request.compteCode}
-                            </code>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
-                              {request.compteNom}
-                            </span>
-                          </div>
-                          {request.compteEmail && (
-                            <div className="flex items-center gap-1.5 mt-1">
-                              <Mail className="h-3 w-3 text-slate-400 dark:text-slate-500" />
-                              <span className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                                {request.compteEmail}
-                              </span>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-4 py-4 hidden md:table-cell" role="gridcell">
-                      <TypeBadge type={request.type} />
-                    </td>
-                    <td className="px-4 py-4 hidden lg:table-cell" role="gridcell">
-                      <LevelBadge level={request.niveau} />
-                    </td>
-                    <td className="px-4 py-4" role="gridcell">
-                      <StatusBadge status={request.statut} />
-                    </td>
-                    <td className="px-4 py-4 hidden lg:table-cell" role="gridcell">
-                      <PriorityBadge priority={request.priorite} />
-                    </td>
-                    <td className="px-4 py-4 hidden lg:table-cell" role="gridcell">
-                      <div className="flex items-center gap-2">
-                        <div className="flex-1 bg-slate-200 dark:bg-slate-700 rounded-full h-2 max-w-[60px]">
-                          <div
-                            className={`h-2 rounded-full ${
-                              request.conformite.score >= 80
-                                ? 'bg-emerald-500'
-                                : request.conformite.score >= 60
-                                ? 'bg-amber-500'
-                                : 'bg-red-500'
-                            }`}
-                            style={{ width: `${request.conformite.score}%` }}
-                          />
-                        </div>
-                        <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
-                          {request.conformite.score}%
-                        </span>
-                      </div>
-                    </td>
-                    <td className="px-4 py-4 hidden lg:table-cell" role="gridcell">
-                      <div className="flex items-center gap-2">
-                        <Calendar className="h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
-                        <span className="text-sm text-slate-600 dark:text-slate-400">
-                          {new Date(request.dateSoumission).toLocaleDateString('fr-FR', {
-                            day: '2-digit',
-                            month: '2-digit',
-                            year: 'numeric',
-                          })}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="px-4 py-4 text-right" role="gridcell">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          onClick={() => handleViewDetails(request)}
-                          className="p-2 rounded-lg text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all duration-200 hover:scale-110 active:scale-95"
-                          title="Voir détails"
-                          aria-label={`Voir les détails de ${request.id}`}
-                        >
-                          <Eye className="h-4 w-4" />
-                        </button>
-                        {request.statut === 'en_attente' || request.statut === 'en_revue' ? (
-                          <>
-                            <button
-                              onClick={() => handleAction(request, 'approve')}
-                              className="p-2 rounded-lg text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-all duration-200 hover:scale-110 active:scale-95"
-                              title="Approuver"
-                              aria-label={`Approuver ${request.id}`}
-                            >
-                              <CheckCircle2 className="h-4 w-4" />
-                            </button>
-                            <button
-                              onClick={() => handleAction(request, 'reject')}
-                              className="p-2 rounded-lg text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-900/20 transition-all duration-200 hover:scale-110 active:scale-95"
-                              title="Rejeter"
-                              aria-label={`Rejeter ${request.id}`}
-                            >
-                              <XCircle className="h-4 w-4" />
-                            </button>
-                            <button
-                              onClick={() => handleAction(request, 'request_info')}
-                              className="p-2 rounded-lg text-amber-600 hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-900/20 transition-all duration-200 hover:scale-110 active:scale-95"
-                              title="Demander plus d'infos"
-                              aria-label={`Demander plus d'infos pour ${request.id}`}
-                            >
-                              <FileText className="h-4 w-4" />
-                            </button>
-                          </>
-                        ) : null}
-                        {request.statut === 'approuve' && (
-                          <button
-                            onClick={() => handleAction(request, 'suspend')}
-                            className="p-2 rounded-lg text-amber-600 hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-900/20 transition-all duration-200 hover:scale-110 active:scale-95"
-                            title="Suspendre"
-                            aria-label={`Suspendre ${request.id}`}
-                          >
-                            <AlertTriangle className="h-4 w-4" />
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-200 dark:border-slate-800 px-4 py-3">
-            <div className="flex items-center gap-4">
-              <p className="text-sm text-slate-500 dark:text-slate-400" aria-live="polite">
-                Affichage de <span className="font-medium text-slate-700 dark:text-slate-300">{startIndex + 1}</span> à{' '}
-                <span className="font-medium text-slate-700 dark:text-slate-300">{endIndex}</span>{' '}
-                sur <span className="font-medium text-slate-700 dark:text-slate-300">{filteredData.length}</span> résultat{filteredData.length > 1 ? 's' : ''}
-              </p>
-              <select
-                value={itemsPerPage}
-                onChange={(e) => setItemsPerPage(Number(e.target.value))}
-                className="px-2 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                aria-label="Nombre d'éléments par page"
-              >
-                <option value={10}>10 par page</option>
-                <option value={25}>25 par page</option>
-                <option value={50}>50 par page</option>
-                <option value={100}>100 par page</option>
-              </select>
+                  ))}
+                </div>
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={previousPage}
-                disabled={currentPage === 1}
-                aria-label="Page précédente"
-              >
-                Précédent
-              </Button>
-              <span className="text-sm text-slate-600 dark:text-slate-400">
-                Page {currentPage} / {totalPages}
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={nextPage}
-                disabled={currentPage === totalPages}
-                aria-label="Page suivante"
-              >
-                Suivant
-              </Button>
+
+            {/* Exigences par type de membre */}
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+              <div className="p-4 sm:p-6 border-b border-slate-200 dark:border-slate-800 bg-gradient-to-r from-blue-50 to-blue-100/50 dark:from-blue-900/20 dark:to-blue-900/10">
+                <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                  <FileText className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                  Exigences KYC par type de membre
+                </h2>
+                <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">Documents requis pour chaque niveau (Minimum → Standard → Renforcé)</p>
+              </div>
+              <div className="p-4 sm:p-6">
+                {(selectedMemberTypeForRequirements === 'tous'
+                  ? kycRequirements
+                  : kycRequirements.filter(mt => mt.type === selectedMemberTypeForRequirements)
+                ).map((memberType) => {
+                  const typeIcon = memberType.type === 'individuel' ? User :
+                    memberType.type === 'entreprise' ? Building :
+                    memberType.type === 'association' ? Heart :
+                    memberType.type === 'cooperative' ? Users :
+                    memberType.type === 'federation' ? Building2 :
+                    Landmark;
+                  const Icon = typeIcon;
+                  
+                  return (
+                    <div key={memberType.type} className="border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden mb-4 last:mb-0">
+                      <div className="p-4 bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-700">
+                        <h3 className="font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                          <Icon className="h-4 w-4" />
+                          {typeLabels[memberType.type] || memberType.type}
+                        </h3>
+                      </div>
+                      <div className="p-4 space-y-3">
+                        {(['minimum', 'standard', 'renforce'] as const).map((level) => {
+                          const req = memberType.requirements[level];
+                          const levelKey = `${memberType.type}-${level}`;
+                          const isExpanded = expandedLevels.has(levelKey);
+                          
+                          return (
+                            <div key={level} className="border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden">
+                              <button
+                                onClick={() => {
+                                  const newExpanded = new Set(expandedLevels);
+                                  if (isExpanded) {
+                                    newExpanded.delete(levelKey);
+                                  } else {
+                                    newExpanded.add(levelKey);
+                                  }
+                                  setExpandedLevels(newExpanded);
+                                }}
+                                className="w-full flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                              >
+                                <div className="flex items-center gap-3">
+                                  <LevelBadge level={level} />
+                                  <span className="text-xs text-slate-500 dark:text-slate-400">
+                                    Accès: {req.access.modules.join(', ')}
+                                  </span>
+                                </div>
+                                {isExpanded ? (
+                                  <ChevronUp className="h-4 w-4 text-slate-400" />
+                                ) : (
+                                  <ChevronDown className="h-4 w-4 text-slate-400" />
+                                )}
+                              </button>
+                              {isExpanded && (
+                                <div className="p-4 space-y-3">
+                                  {req.access.restrictions && req.access.restrictions.length > 0 && (
+                                    <div className="p-2 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded text-xs text-amber-700 dark:text-amber-400">
+                                      <strong>Bloque :</strong> {req.access.restrictions.join(', ')}
+                                    </div>
+                                  )}
+                                  <div>
+                                    <p className="text-xs font-medium text-slate-700 dark:text-slate-300 mb-2">Documents requis :</p>
+                                    <ul className="space-y-1.5">
+                                      {req.documents.map((doc) => (
+                                        <li key={doc.id} className="flex items-start gap-2 text-xs text-slate-600 dark:text-slate-400">
+                                          <span className={`mt-0.5 flex-shrink-0 ${doc.required ? 'text-red-500' : 'text-slate-400'}`}>
+                                            {doc.required ? '•' : '○'}
+                                          </span>
+                                          <span className={doc.required ? '' : 'text-slate-500 dark:text-slate-500'}>
+                                            {doc.label}
+                                          </span>
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
-        )}
+        </div>
+      ) : (
+        <>
+          {/* Vue en accordéon avec barre latérale */}
+          <div className="flex flex-col lg:flex-row gap-4">
+            {/* Barre latérale - Navigation par module */}
+            <aside className="w-full lg:w-64 flex-shrink-0">
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+            <div className="p-4 border-b border-slate-200 dark:border-slate-800 bg-gradient-to-r from-slate-50 to-slate-100/50 dark:from-slate-800 dark:to-slate-800/50">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wide">
+                Modules
+              </h3>
+            </div>
+            <nav className="p-2" aria-label="Navigation modules">
+              <button
+                onClick={() => handleModuleChange('tous')}
+                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg transition-colors mb-1 ${
+                  selectedModule === 'tous'
+                    ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 font-semibold'
+                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  <FileCheck className="h-4 w-4" />
+                  <span className="text-sm">Tous les modules</span>
+                </div>
+                <span
+                  className={`px-2 py-0.5 text-xs font-semibold rounded-full ${
+                    selectedModule === 'tous'
+                      ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400'
+                      : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-400'
+                  }`}
+                >
+                  {filteredData.length}
+                </span>
+              </button>
+              {(Object.keys(modulesStats) as KYCModule[]).map((module) => {
+                const stats = modulesStats[module];
+                if (!stats || stats.total === 0) return null;
+                
+                const isActive = selectedModule === module;
+                return (
+                  <button
+                    key={module}
+                    onClick={() => handleModuleChange(module)}
+                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg transition-colors mb-1 ${
+                      isActive
+                        ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 font-semibold'
+                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                    }`}
+                  >
+                    <span className="text-sm">{moduleLabels[module]}</span>
+                    <span
+                      className={`px-2 py-0.5 text-xs font-semibold rounded-full ${
+                        isActive
+                          ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400'
+                          : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-400'
+                      }`}
+                    >
+                      {stats.total}
+                    </span>
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+        </aside>
+
+        {/* Contenu principal - Accordéon */}
+        <div className="flex-1 min-w-0">
+          {Object.keys(groupedData).length === 0 ? (
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm p-16 text-center">
+              <div className="flex flex-col items-center gap-4">
+                <div className="p-4 rounded-full bg-slate-100 dark:bg-slate-800">
+                  <FileCheck className="h-8 w-8 text-slate-400 dark:text-slate-500" />
+                </div>
+                <div>
+                  <p className="text-base font-medium text-slate-700 dark:text-slate-300">Aucune demande KYC trouvée</p>
+                  <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                    Essayez de modifier vos filtres ou votre recherche
+                  </p>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {(selectedModule === 'tous'
+                ? (Object.keys(groupedData) as KYCModule[])
+                : [selectedModule as KYCModule]
+              ).map((module) => {
+                const moduleData = groupedData[module];
+                const moduleStats = modulesStats[module];
+                
+                if (!moduleStats || moduleStats.total === 0 || !moduleData) return null;
+                
+                const isModuleExpanded = expandedModules.has(module);
+                
+                return (
+                  <div
+                    key={module}
+                    className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden"
+                  >
+                    {/* En-tête du module - Accordéon niveau 1 */}
+                    <button
+                      onClick={() => toggleModule(module)}
+                      className="w-full flex items-center justify-between p-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+                    >
+                      <div className="flex items-center gap-3 flex-1 text-left">
+                        <ChevronRight
+                          className={`h-5 w-5 text-slate-400 dark:text-slate-500 transition-transform duration-200 ${
+                            isModuleExpanded ? 'rotate-90' : ''
+                          }`}
+                        />
+                        <div>
+                          <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                            {moduleLabels[module]}
+                          </h3>
+                          <div className="flex items-center gap-3 mt-1">
+                            <span className="text-xs text-slate-500 dark:text-slate-400">
+                              <span className="font-semibold">{moduleStats.total}</span> demande{moduleStats.total > 1 ? 's' : ''}
+                            </span>
+                            <span className="text-xs text-amber-600 dark:text-amber-400">
+                              En attente: <span className="font-semibold">{moduleStats.byStatus.en_attente || 0}</span>
+                            </span>
+                            <span className="text-xs text-blue-600 dark:text-blue-400">
+                              En revue: <span className="font-semibold">{moduleStats.byStatus.en_revue || 0}</span>
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </button>
+
+                    {/* Contenu du module - Types de membres */}
+                    {isModuleExpanded && (
+                      <div className="border-t border-slate-200 dark:border-slate-800">
+                        {(Object.keys(moduleData) as KYCType[]).map((type) => {
+                          const typeData = moduleData[type];
+                          const typeKey = `${module}-${type}`;
+                          const isTypeExpanded = expandedTypes.has(typeKey);
+                          const typeTotal = Object.values(typeData).flat().length;
+                          
+                          if (typeTotal === 0) return null;
+                          
+                          return (
+                            <div key={type} className="border-b border-slate-100 dark:border-slate-800 last:border-b-0">
+                              {/* En-tête du type - Accordéon niveau 2 */}
+                              <button
+                                onClick={() => toggleType(module, type)}
+                                className="w-full flex items-center justify-between p-3 pl-8 hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors"
+                              >
+                                <div className="flex items-center gap-3 flex-1 text-left">
+                                  <ChevronRight
+                                    className={`h-4 w-4 text-slate-400 dark:text-slate-500 transition-transform duration-200 ${
+                                      isTypeExpanded ? 'rotate-90' : ''
+                                    }`}
+                                  />
+                                  <div className="flex items-center gap-2">
+                                    <TypeBadge type={type} />
+                                    <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                                      {typeLabels[type]}
+                                    </span>
+                                    <span className="text-xs text-slate-500 dark:text-slate-400">
+                                      ({typeTotal} demande{typeTotal > 1 ? 's' : ''})
+                                    </span>
+                                  </div>
+                                </div>
+                              </button>
+
+                              {/* Liste des demandes - Accordéon niveau 3 */}
+                              {isTypeExpanded && (
+                                <div className="bg-slate-50/50 dark:bg-slate-900/50 overflow-x-auto">
+                                  <table className="w-full" role="table">
+                                  <thead className="bg-slate-100 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-700">
+                                    <tr>
+                                      <th className="px-4 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider w-12">
+                                        <input
+                                          type="checkbox"
+                                          checked={false}
+                                          onChange={() => {}}
+                                          className="rounded border-slate-300 dark:border-slate-600 text-emerald-600 focus:ring-emerald-500"
+                                        />
+                                      </th>
+                                      <th className="px-4 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                                        ID
+                                      </th>
+                                      <th className="px-4 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                                        Compte
+                                      </th>
+                                      <th className="px-4 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider hidden md:table-cell">
+                                        Niveau
+                                      </th>
+                                      <th className="px-4 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                                        Statut
+                                      </th>
+                                      <th className="px-4 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider hidden lg:table-cell">
+                                        Priorité
+                                      </th>
+                                      <th className="px-4 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider hidden lg:table-cell">
+                                        Score
+                                      </th>
+                                      <th className="px-4 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider hidden lg:table-cell">
+                                        Date
+                                      </th>
+                                      <th className="px-4 py-3 text-right text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                                        Actions
+                                      </th>
+                                    </tr>
+                                  </thead>
+                                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/50">
+                                    {(Object.keys(typeData) as KYCStatus[]).map((statut) => {
+                                      const requests = typeData[statut];
+                                      if (requests.length === 0) return null;
+                                      
+                                      // Filtrer selon l'onglet actif si nécessaire
+                                      const filteredRequests = activeTab === 'toutes' 
+                                        ? requests 
+                                        : requests.filter(r => r.statut === activeTab);
+                                      
+                                      if (filteredRequests.length === 0) return null;
+                                      
+                                      return (
+                                        <React.Fragment key={statut}>
+                                          {filteredRequests.map((request) => (
+                                            <tr
+                                              key={request.id}
+                                              className="group transition-all duration-200 hover:bg-white dark:hover:bg-slate-800/50 hover:shadow-sm"
+                                              role="row"
+                                            >
+                                              <td className="px-4 py-3" role="gridcell">
+                                                <input
+                                                  type="checkbox"
+                                                  checked={selectedRequests.has(request.id)}
+                                                  onChange={() => handleToggleSelection(request.id)}
+                                                  className="rounded border-slate-300 dark:border-slate-600 text-emerald-600 focus:ring-emerald-500"
+                                                  aria-label={`Sélectionner ${request.id}`}
+                                                />
+                                              </td>
+                                              <td className="px-4 py-3" role="gridcell">
+                                                <code className="text-xs font-mono bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+                                                  {request.id}
+                                                </code>
+                                              </td>
+                                              <td className="px-4 py-3" role="gridcell">
+                                                <div className="flex items-center gap-3">
+                                                  <div className="flex-1 min-w-0">
+                                                    <div className="flex items-center gap-2 mb-1">
+                                                      <code className="text-xs font-mono bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md text-slate-600 dark:text-slate-400">
+                                                        {request.compteCode}
+                                                      </code>
+                                                    </div>
+                                                    <div className="flex items-center gap-2">
+                                                      <span className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
+                                                        {request.compteNom}
+                                                      </span>
+                                                    </div>
+                                                    {request.compteEmail && (
+                                                      <div className="flex items-center gap-1.5 mt-1">
+                                                        <Mail className="h-3 w-3 text-slate-400 dark:text-slate-500" />
+                                                        <span className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                                                          {request.compteEmail}
+                                                        </span>
+                                                      </div>
+                                                    )}
+                                                  </div>
+                                                </div>
+                                              </td>
+                                              <td className="px-4 py-3 hidden md:table-cell" role="gridcell">
+                                                <LevelBadge level={request.niveau} />
+                                              </td>
+                                              <td className="px-4 py-3" role="gridcell">
+                                                <StatusBadge status={request.statut} />
+                                              </td>
+                                              <td className="px-4 py-3 hidden lg:table-cell" role="gridcell">
+                                                <PriorityBadge priority={request.priorite} />
+                                              </td>
+                                              <td className="px-4 py-3 hidden lg:table-cell" role="gridcell">
+                                                <div className="flex items-center gap-2">
+                                                  <div className="flex-1 bg-slate-200 dark:bg-slate-700 rounded-full h-2 max-w-[60px]">
+                                                    <div
+                                                      className={`h-2 rounded-full ${
+                                                        request.conformite.score >= 80
+                                                          ? 'bg-emerald-500'
+                                                          : request.conformite.score >= 60
+                                                          ? 'bg-amber-500'
+                                                          : 'bg-red-500'
+                                                      }`}
+                                                      style={{ width: `${request.conformite.score}%` }}
+                                                    />
+                                                  </div>
+                                                  <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                                                    {request.conformite.score}%
+                                                  </span>
+                                                </div>
+                                              </td>
+                                              <td className="px-4 py-3 hidden lg:table-cell" role="gridcell">
+                                                <div className="flex items-center gap-2">
+                                                  <Calendar className="h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
+                                                  <span className="text-sm text-slate-600 dark:text-slate-400">
+                                                    {new Date(request.dateSoumission).toLocaleDateString('fr-FR', {
+                                                      day: '2-digit',
+                                                      month: '2-digit',
+                                                      year: 'numeric',
+                                                    })}
+                                                  </span>
+                                                </div>
+                                              </td>
+                                              <td className="px-4 py-3 text-right" role="gridcell">
+                                                <div className="flex items-center justify-end gap-1.5">
+                                                  <button
+                                                    onClick={() => handleViewDetails(request)}
+                                                    className="p-2 rounded-lg text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all duration-200 hover:scale-110 active:scale-95"
+                                                    title="Voir détails"
+                                                    aria-label={`Voir les détails de ${request.id}`}
+                                                  >
+                                                    <Eye className="h-4 w-4" />
+                                                  </button>
+                                                  {request.statut === 'en_attente' || request.statut === 'en_revue' ? (
+                                                    <>
+                                                      <button
+                                                        onClick={() => handleAction(request, 'approve')}
+                                                        className="p-2 rounded-lg text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-all duration-200 hover:scale-110 active:scale-95"
+                                                        title="Approuver"
+                                                        aria-label={`Approuver ${request.id}`}
+                                                      >
+                                                        <CheckCircle2 className="h-4 w-4" />
+                                                      </button>
+                                                      <button
+                                                        onClick={() => handleAction(request, 'reject')}
+                                                        className="p-2 rounded-lg text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-900/20 transition-all duration-200 hover:scale-110 active:scale-95"
+                                                        title="Rejeter"
+                                                        aria-label={`Rejeter ${request.id}`}
+                                                      >
+                                                        <XCircle className="h-4 w-4" />
+                                                      </button>
+                                                      <button
+                                                        onClick={() => handleAction(request, 'request_info')}
+                                                        className="p-2 rounded-lg text-amber-600 hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-900/20 transition-all duration-200 hover:scale-110 active:scale-95"
+                                                        title="Demander plus d'infos"
+                                                        aria-label={`Demander plus d'infos pour ${request.id}`}
+                                                      >
+                                                        <FileText className="h-4 w-4" />
+                                                      </button>
+                                                    </>
+                                                  ) : null}
+                                                  {request.statut === 'approuve' && (
+                                                    <button
+                                                      onClick={() => handleAction(request, 'suspend')}
+                                                      className="p-2 rounded-lg text-amber-600 hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-900/20 transition-all duration-200 hover:scale-110 active:scale-95"
+                                                      title="Suspendre"
+                                                      aria-label={`Suspendre ${request.id}`}
+                                                    >
+                                                      <AlertTriangle className="h-4 w-4" />
+                                                    </button>
+                                                  )}
+                                                </div>
+                                              </td>
+                                            </tr>
+                                          ))}
+                                        </React.Fragment>
+                                      );
+                                    })}
+                                  </tbody>
+                                  </table>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
+        </>
+      )}
+
+      {/* Compteur de résultats - Pagination retirée car structure groupée affiche tout */}
+      {activeTab !== 'exigences_kyc' && filteredData.length > 0 && (
+        <div className="flex items-center justify-center py-4 text-sm text-slate-500 dark:text-slate-400">
+          <span aria-live="polite">
+            <span className="font-medium text-slate-700 dark:text-slate-300">{filteredData.length}</span> demande{filteredData.length > 1 ? 's' : ''} KYC trouvée{filteredData.length > 1 ? 's' : ''}
+          </span>
+        </div>
+      )}
 
       {/* Drawer de détails */}
       {selectedRequest && (
@@ -1802,13 +2239,45 @@ export default function KYCConformitePage() {
         resizable={true}
       >
         <div className="p-6 space-y-6">
+          {/* Filtre par Module */}
+          <div className="space-y-3">
+            <h4 className="text-sm font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wide">
+              Module
+            </h4>
+            <div className="flex flex-wrap gap-2">
+              {(Object.keys(moduleLabels) as KYCModule[]).map((module) => {
+                const isSelected = filters.module.includes(module);
+                return (
+                  <button
+                    key={module}
+                    onClick={() => {
+                      setFilters(prev => ({
+                        ...prev,
+                        module: isSelected
+                          ? prev.module.filter(m => m !== module)
+                          : [...prev.module, module],
+                      }));
+                    }}
+                    className={`px-3 py-2 rounded-lg border-2 transition-all text-sm font-medium ${
+                      isSelected
+                        ? 'border-emerald-500 dark:border-emerald-400 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400'
+                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600'
+                    }`}
+                  >
+                    {moduleLabels[module]}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {/* Filtre par Type */}
           <div className="space-y-3">
             <h4 className="text-sm font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wide">
-              Type
+              Type de membre
             </h4>
             <div className="flex flex-wrap gap-2">
-              {(['individuel', 'entreprise', 'association', 'institutionnel'] as KYCType[]).map((type) => {
+              {(['individuel', 'entreprise', 'association', 'institutionnel', 'cooperative', 'federation'] as KYCType[]).map((type) => {
                 const isSelected = filters.type.includes(type);
                 return (
                   <button
@@ -1938,13 +2407,14 @@ export default function KYCConformitePage() {
           )}
 
           {/* Réinitialiser les filtres */}
-          {(filters.type.length > 0 || filters.niveau.length > 0 || filters.priorite.length > 0 || filters.region.length > 0) && (
+          {(filters.module.length > 0 || filters.type.length > 0 || filters.niveau.length > 0 || filters.priorite.length > 0 || filters.region.length > 0) && (
             <div className="pt-4 border-t border-slate-200 dark:border-slate-800">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => {
                   setFilters({
+                    module: [],
                     type: [],
                     niveau: [],
                     priorite: [],

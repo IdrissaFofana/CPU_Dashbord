@@ -88,7 +88,7 @@ export function ExportDrawer({ isOpen, onClose, data, type }: ExportDrawerProps)
             <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
               Format d'export
             </label>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-2 gap-3">
               {[
                 { value: 'csv', label: 'CSV', icon: FileText },
                 { value: 'excel', label: 'Excel', icon: FileSpreadsheet },

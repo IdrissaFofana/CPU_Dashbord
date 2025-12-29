@@ -383,7 +383,51 @@ export default function CMSSitePage() {
           ))}
         </div>
       </div>
-
+              {/* Global Incident Banner */}
+      <div className="p-4 rounded-lg border border-orange-300 bg-amber-50/50">
+        <div className="flex items-start justify-between">
+          <div className="flex items-start gap-3 flex-1">
+            <AlertTriangle className="h-5 w-5 text-orange-600 flex-shrink-0 mt-0.5" />
+            <div className="flex-1">
+              <h3 className="font-semibold text-slate-900 mb-1">
+                Bandeau Incident Global
+              </h3>
+              <p className="text-sm text-slate-600 mb-2">
+                Mode crise - Affichage sur tous les sites
+              </p>
+              <div className="flex flex-col gap-1">
+                {globalIncident.isActive ? (
+                  <>
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs bg-red-100 text-red-700 border border-red-200 w-fit">
+                      Actif
+                    </span>
+                    <span className="text-sm text-slate-600">
+                      {globalIncident.message || 'Incident en cours'}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs bg-emerald-100 text-emerald-700 border border-emerald-200 w-fit">
+                      Inactif
+                    </span>
+                    <span className="text-sm text-slate-600">
+                      Aucun incident en cours
+                    </span>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleActivateCrisisMode}
+            className="bg-slate-100 hover:bg-slate-200 text-slate-900 border-slate-300"
+          >
+            {globalIncident.isActive ? 'Désactiver' : 'Activer le mode crise'}
+          </Button>
+        </div>
+      </div>
       {/* Selected Site Details */}
       <div className="space-y-6">
         <div className="flex items-center justify-between">
@@ -496,7 +540,7 @@ export default function CMSSitePage() {
         )}
 
         {/* Tab Content - Scrollable */}
-        <div className="flex flex-col h-[calc(100vh-500px)] min-h-[400px]">
+        <div className="flex flex-col h-[calc(100vh-300px)] sm:h-[calc(100vh-400px)] lg:h-[calc(100vh-500px)] min-h-[300px] sm:min-h-[350px] lg:min-h-[400px]">
           {activeTab === 'pages' && (
             <div className="flex flex-col flex-1 overflow-hidden">
               <div className="flex items-center justify-between mb-4 flex-shrink-0">
@@ -802,97 +846,6 @@ export default function CMSSitePage() {
         </div>
       </div>
 
-      {/* Global Incident Banner */}
-      <div className="p-4 rounded-lg border border-orange-300 bg-amber-50/50">
-        <div className="flex items-start justify-between">
-          <div className="flex items-start gap-3 flex-1">
-            <AlertTriangle className="h-5 w-5 text-orange-600 flex-shrink-0 mt-0.5" />
-            <div className="flex-1">
-              <h3 className="font-semibold text-slate-900 mb-1">
-                Bandeau Incident Global
-              </h3>
-              <p className="text-sm text-slate-600 mb-2">
-                Mode crise - Affichage sur tous les sites
-              </p>
-              <div className="flex flex-col gap-1">
-                {globalIncident.isActive ? (
-                  <>
-                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs bg-red-100 text-red-700 border border-red-200 w-fit">
-                      Actif
-                    </span>
-                    <span className="text-sm text-slate-600">
-                      {globalIncident.message || 'Incident en cours'}
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs bg-emerald-100 text-emerald-700 border border-emerald-200 w-fit">
-                      Inactif
-                    </span>
-                    <span className="text-sm text-slate-600">
-                      Aucun incident en cours
-                    </span>
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleActivateCrisisMode}
-            className="bg-slate-100 hover:bg-slate-200 text-slate-900 border-slate-300"
-          >
-            {globalIncident.isActive ? 'Désactiver' : 'Activer le mode crise'}
-          </Button>
-        </div>
-      </div>
-
-      {/* Sites Overview */}
-      <div className="space-y-4">
-        <div className="flex items-center gap-2">
-          <div className="p-1.5 rounded bg-slate-100 dark:bg-slate-800">
-            <div className="grid grid-cols-3 gap-0.5 w-4 h-4">
-              {[...Array(9)].map((_, i) => (
-                <div key={i} className="bg-slate-600 dark:bg-slate-400 rounded-sm" />
-              ))}
-            </div>
-          </div>
-          <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
-            Vue d'ensemble des sites
-          </h2>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {sites.map((site) => (
-            <div
-              key={site.id}
-              className="p-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50 hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors"
-            >
-              <div className="flex items-start gap-3 mb-3">
-                {getSiteIconSquare(site)}
-                <div className="flex-1 min-w-0">
-                  <p className="font-medium text-slate-900 dark:text-slate-100 mb-1">
-                    {site.name}
-                  </p>
-                  <p className="text-sm text-slate-600 dark:text-slate-400">
-                    {site.pagesCount} pages • {site.mediaCount} médias
-                  </p>
-                </div>
-              </div>
-              <div className="flex justify-end">
-                <span 
-                  className={`
-                    inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium
-                    ${getStatusBadgeColor(site.status)}
-                  `}
-                >
-                  {getStatusLabel(site.status)}
-                </span>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
 
       {/* Delete Confirmation Modal */}
       <ConfirmModal

@@ -23,7 +23,7 @@ export function StatsDrawer({ isOpen, onClose, stats, type }: StatsDrawerProps) 
   return (
     <Drawer isOpen={isOpen} onClose={onClose} title={`Statistiques - ${type}`} size="md">
       <div className="p-6 space-y-6">
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-lg border border-slate-200 dark:border-slate-700">
             <div className="flex items-center gap-2 mb-2">
               <Activity className="h-4 w-4 text-slate-500" />

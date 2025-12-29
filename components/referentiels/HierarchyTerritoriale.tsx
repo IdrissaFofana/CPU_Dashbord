@@ -754,7 +754,7 @@ export const HierarchyTerritoriale = () => {
                 <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
                   Zone géographique
                 </label>
-                <div className="grid grid-cols-5 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
                   {(['Nord', 'Sud', 'Est', 'Ouest', 'Centre'] as const).map((zone) => (
                     <button
                       key={zone}

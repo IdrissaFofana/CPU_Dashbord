@@ -127,7 +127,7 @@ export function ImportDrawer({ isOpen, onClose, onImport, type, requiredFields }
         {/* Résultats de validation */}
         {importResult && (
           <div className="space-y-4">
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="p-4 bg-emerald-50 dark:bg-emerald-900/20 rounded-lg border border-emerald-200 dark:border-emerald-800">
                 <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
                   {importResult.success}

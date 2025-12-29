@@ -68,7 +68,7 @@ export function PreviewModal({ isOpen, onClose, onConfirm, before, after, itemNa
                       {result.type === 'added' ? 'Ajouté' : result.type === 'removed' ? 'Retiré' : 'Modifié'}
                     </Badge>
                   </div>
-                  <div className="grid grid-cols-2 gap-4 mt-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-2">
                     <div>
                       <p className="text-xs text-slate-500 dark:text-slate-400 mb-1">Avant</p>
                       <p className="text-sm text-slate-700 dark:text-slate-300">

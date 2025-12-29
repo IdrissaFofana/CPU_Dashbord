@@ -271,7 +271,7 @@ export function DocumentViewer({
                 {isPdf ? (
                   <iframe
                     src={doc.url}
-                    className="w-full h-[600px] border-0 rounded"
+                    className="w-full h-[400px] sm:h-[500px] lg:h-[600px] border-0 rounded"
                     title={doc.nom}
                   />
                 ) : isImage ? (

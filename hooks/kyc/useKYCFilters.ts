@@ -6,10 +6,11 @@
  */
 
 import { useMemo, useCallback } from 'react';
-import type { KYCRequest, KYCStatus, KYCType } from '@/app/(app)/kyc-conformite/data';
+import type { KYCRequest, KYCStatus, KYCType, KYCModule } from '@/app/(app)/kyc-conformite/data';
 
 interface FilterConfig {
   type: KYCType[];
+  module: KYCModule[];
   niveau: KYCRequest['niveau'][];
   priorite: KYCRequest['priorite'][];
   region: string[];
@@ -41,7 +42,20 @@ export function useKYCFilters({
 
     // Filtre par onglet
     if (activeTab !== 'toutes') {
-      filtered = filtered.filter(r => r.statut === activeTab);
+      if (activeTab === 'documents_expirant') {
+        // Filtrer les demandes avec des documents expirés
+        filtered = filtered.filter(r => 
+          r.documents.some(doc => doc.statut === 'expire')
+        );
+      } else if (activeTab === 'exigences_kyc') {
+        // Pour l'onglet exigences_kyc, on ne filtre pas les demandes, on affiche la documentation
+        // Retourner toutes les données pour que le compteur fonctionne
+        // Le contenu sera géré par la vue conditionnelle dans le composant
+        filtered = filtered;
+      } else {
+        // Filtre par statut standard
+        filtered = filtered.filter(r => r.statut === activeTab);
+      }
     }
 
     // Filtre de recherche
@@ -59,6 +73,9 @@ export function useKYCFilters({
     // Filtres
     if (filters.type.length > 0) {
       filtered = filtered.filter(r => filters.type.includes(r.type));
+    }
+    if (filters.module.length > 0) {
+      filtered = filtered.filter(r => filters.module.includes(r.module));
     }
     if (filters.niveau.length > 0) {
       filtered = filtered.filter(r => filters.niveau.includes(r.niveau));
