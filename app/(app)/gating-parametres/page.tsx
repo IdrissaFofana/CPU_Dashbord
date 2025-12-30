@@ -135,6 +135,48 @@ export default function GatingParametresPage() {
     data: { date: string; credits: number; debits: number } | null;
   }>({ visible: false, x: 0, y: 0, data: null });
   
+  const [revenusReversementsTooltip, setRevenusReversementsTooltip] = useState<{
+    visible: boolean;
+    x: number;
+    y: number;
+    data: { mois: string; revenus: number; reversements: number; net: number } | null;
+  }>({ visible: false, x: 0, y: 0, data: null });
+  
+  const [revenusModuleTooltip, setRevenusModuleTooltip] = useState<{
+    visible: boolean;
+    x: number;
+    y: number;
+    data: { module: string; pourcentage: number; montant: number } | null;
+  }>({ visible: false, x: 0, y: 0, data: null });
+  
+  const [reversementsPartenaireTooltip, setReversementsPartenaireTooltip] = useState<{
+    visible: boolean;
+    x: number;
+    y: number;
+    data: { partenaire: string; pourcentage: number; montant: number } | null;
+  }>({ visible: false, x: 0, y: 0, data: null });
+  
+  const [methodesPaiementTooltip, setMethodesPaiementTooltip] = useState<{
+    visible: boolean;
+    x: number;
+    y: number;
+    data: { methode: string; pourcentage: number } | null;
+  }>({ visible: false, x: 0, y: 0, data: null });
+  
+  const [facturesTooltip, setFacturesTooltip] = useState<{
+    visible: boolean;
+    x: number;
+    y: number;
+    data: { statut: string; montant: number; nombre: number } | null;
+  }>({ visible: false, x: 0, y: 0, data: null });
+  
+  const [reconciliationsTooltip, setReconciliationsTooltip] = useState<{
+    visible: boolean;
+    x: number;
+    y: number;
+    data: { mois: string; revenus: number; payouts: number; ecart: number } | null;
+  }>({ visible: false, x: 0, y: 0, data: null });
+  
   // États pour les filtres des graphiques financiers
   const [revenusReversementsFilter, setRevenusReversementsFilter] = useState('7 derniers mois');
   const [transactionsFilter, setTransactionsFilter] = useState('7 derniers jours');
@@ -2483,7 +2525,10 @@ export default function GatingParametresPage() {
                       </div>
                     </div>
                     {/* Graphique combiné */}
-                    <div className="relative h-64">
+                    <div 
+                      className="relative h-64"
+                      onMouseLeave={() => setRevenusReversementsTooltip(prev => ({ ...prev, visible: false }))}
+                    >
                       {/* Axes */}
                       <div className="absolute inset-0 border-b border-l border-slate-200 dark:border-slate-700">
                         {/* Y-axis labels */}
@@ -2510,24 +2555,24 @@ export default function GatingParametresPage() {
                               strokeWidth="2"
                             />
                             {/* Barres bleues pour Reversements */}
-                            {[
-                              { x: 8.33, h: 20 },
-                              { x: 25, h: 18 },
-                              { x: 41.67, h: 22 },
-                              { x: 58.33, h: 15 },
-                              { x: 75, h: 17 },
-                              { x: 91.67, h: 19 },
-                              { x: 100, h: 16 },
-                            ].map((bar, idx) => (
-                              <rect
-                                key={idx}
-                                x={`${bar.x - 3.5}%`}
-                                y={`${100 - bar.h}%`}
-                                width="7%"
-                                height={`${bar.h}%`}
-                                fill="#3b82f6"
-                              />
-                            ))}
+                            {getRevenusReversementsData().data.map((item, idx) => {
+                              const maxValue = 3600000;
+                              const reversementsPercent = (item.reversements / maxValue) * 100;
+                              const totalItems = getRevenusReversementsData().data.length;
+                              const xPos = (idx / (totalItems - 1)) * 100;
+                              
+                              return (
+                                <rect
+                                  key={idx}
+                                  x={`${Math.max(0, xPos - 3.5)}%`}
+                                  y={`${100 - reversementsPercent}%`}
+                                  width="7%"
+                                  height={`${reversementsPercent}%`}
+                                  fill="#3b82f6"
+                                  className="pointer-events-none"
+                                />
+                              );
+                            })}
                             {/* Ligne violette pour Net avec marqueurs */}
                             <path
                               d="M 0,75 L 16.67,65 L 33.33,45 L 50,35 L 66.67,25 L 83.33,20 L 100,30"
@@ -2535,6 +2580,43 @@ export default function GatingParametresPage() {
                               stroke="#8b5cf6"
                               strokeWidth="2"
                             />
+                            {/* Zones de détection pour tooltips */}
+                            {getRevenusReversementsData().data.map((item, idx) => {
+                              const xPositions = [0, 16.67, 33.33, 50, 66.67, 83.33, 100];
+                              const xPos = xPositions[idx] || 0;
+                              const months = ['Jul', 'Août', 'Sept', 'Oct', 'Nov', 'Déc', 'Jan'];
+                              
+                              return (
+                                <g key={idx}>
+                                  <rect
+                                    x={`${xPos - 7}%`}
+                                    y="0%"
+                                    width="14%"
+                                    height="100%"
+                                    fill="transparent"
+                                    className="cursor-pointer"
+                                    onMouseEnter={(e) => {
+                                      const rect = e.currentTarget.closest('svg')?.getBoundingClientRect();
+                                      if (rect) {
+                                        setRevenusReversementsTooltip({
+                                          visible: true,
+                                          x: rect.left + (xPos / 100) * rect.width,
+                                          y: rect.top + rect.height / 2,
+                                          data: item,
+                                        });
+                                      }
+                                    }}
+                                    onMouseMove={(e) => {
+                                      setRevenusReversementsTooltip(prev => ({
+                                        ...prev,
+                                        x: e.clientX,
+                                        y: e.clientY,
+                                      }));
+                                    }}
+                                  />
+                                </g>
+                              );
+                            })}
                             {/* Marqueurs circulaires */}
                             {[0, 16.67, 33.33, 50, 66.67, 83.33, 100].map((x, idx) => (
                               <circle
@@ -2543,19 +2625,69 @@ export default function GatingParametresPage() {
                                 cy={`${[75, 65, 45, 35, 25, 20, 30][idx]}%`}
                                 r="1.5"
                                 fill="#8b5cf6"
+                                className="pointer-events-none"
                               />
                             ))}
                           </svg>
                         </div>
                         {/* X-axis labels */}
                         <div className="absolute left-12 right-4 bottom-0 flex justify-between text-xs text-slate-500 dark:text-slate-400 px-2">
-                          {['Jul', 'Août', 'Sept', 'Oct', 'Nov', 'Déc', 'Jan'].map((month, idx) => (
-                            <span key={idx} className="absolute" style={{ left: `${(idx / 6) * 100}%`, transform: 'translateX(-50%)' }}>
-                              {month}
-                            </span>
-                          ))}
+                          {getRevenusReversementsData().data.map((item, idx) => {
+                            const months = ['Jul', 'Août', 'Sept', 'Oct', 'Nov', 'Déc', 'Jan'];
+                            return (
+                              <span 
+                                key={idx} 
+                                className="absolute" 
+                                style={{ left: `${(idx / 6) * 100}%`, transform: 'translateX(-50%)' }}
+                              >
+                                {item.mois}
+                              </span>
+                            );
+                          })}
                         </div>
                       </div>
+                      
+                      {/* Tooltip */}
+                      {revenusReversementsTooltip.visible && revenusReversementsTooltip.data && (
+                        <div
+                          className="fixed z-50 bg-white dark:bg-slate-800 rounded-lg shadow-xl border border-slate-200 dark:border-slate-700 p-3 pointer-events-none min-w-[180px]"
+                          style={{
+                            left: `${revenusReversementsTooltip.x + 10}px`,
+                            top: `${revenusReversementsTooltip.y - 100}px`,
+                            transform: 'translateY(-100%)',
+                          }}
+                        >
+                          <div className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-2.5">
+                            {revenusReversementsTooltip.data.mois}
+                          </div>
+                          <div className="space-y-2">
+                            <div className="flex items-center gap-2.5">
+                              <div className="h-3 w-3 rounded-full bg-emerald-500 flex-shrink-0"></div>
+                              <span className="text-sm text-slate-700 dark:text-slate-300">
+                                Revenus: <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                                  {revenusReversementsTooltip.data.revenus.toLocaleString()} FCFA
+                                </span>
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2.5">
+                              <div className="h-3 w-3 rounded-full bg-blue-500 flex-shrink-0"></div>
+                              <span className="text-sm text-slate-700 dark:text-slate-300">
+                                Reversements: <span className="font-semibold text-blue-600 dark:text-blue-400">
+                                  {revenusReversementsTooltip.data.reversements.toLocaleString()} FCFA
+                                </span>
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2.5">
+                              <div className="h-3 w-3 rounded-full bg-purple-500 flex-shrink-0"></div>
+                              <span className="text-sm text-slate-700 dark:text-slate-300">
+                                Net: <span className="font-semibold text-purple-600 dark:text-purple-400">
+                                  {revenusReversementsTooltip.data.net.toLocaleString()} FCFA
+                                </span>
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      )}
                     </div>
                     {/* Légende */}
                     <div className="flex items-center justify-center gap-6 mt-4 pt-4 border-t border-slate-200 dark:border-slate-700">
@@ -2814,41 +2946,112 @@ export default function GatingParametresPage() {
                     </div>
                     <div className="flex flex-col items-center gap-6">
                       {/* Donut chart */}
-                      <div className="relative w-48 h-48">
-                        <svg viewBox="0 0 100 100" className="transform -rotate-90">
+                      <div 
+                        className="relative w-48 h-48"
+                        onMouseLeave={() => setRevenusModuleTooltip(prev => ({ ...prev, visible: false }))}
+                      >
+                        <svg viewBox="0 0 100 100" className="transform -rotate-90 w-full h-full">
                           <circle cx="50" cy="50" r="35" fill="none" stroke="#e5e7eb" strokeWidth="30" />
-                          {/* Abonnements 48% */}
-                          <circle cx="50" cy="50" r="35" fill="none" stroke="#10b981" strokeWidth="30" strokeDasharray={`${48 * 2 * Math.PI * 35 / 100} ${2 * Math.PI * 35}`} />
-                          {/* Formation 26% */}
-                          <circle cx="50" cy="50" r="35" fill="none" stroke="#3b82f6" strokeWidth="30" strokeDasharray={`${26 * 2 * Math.PI * 35 / 100} ${2 * Math.PI * 35}`} strokeDashoffset={`-${48 * 2 * Math.PI * 35 / 100}`} />
-                          {/* Marketplace 14% */}
-                          <circle cx="50" cy="50" r="35" fill="none" stroke="#8b5cf6" strokeWidth="30" strokeDasharray={`${14 * 2 * Math.PI * 35 / 100} ${2 * Math.PI * 35}`} strokeDashoffset={`-${(48 + 26) * 2 * Math.PI * 35 / 100}`} />
-                          {/* Financement 8% */}
-                          <circle cx="50" cy="50" r="35" fill="none" stroke="#f59e0b" strokeWidth="30" strokeDasharray={`${8 * 2 * Math.PI * 35 / 100} ${2 * Math.PI * 35}`} strokeDashoffset={`-${(48 + 26 + 14) * 2 * Math.PI * 35 / 100}`} />
-                          {/* Événements 4% */}
-                          <circle cx="50" cy="50" r="35" fill="none" stroke="#ec4899" strokeWidth="30" strokeDasharray={`${4 * 2 * Math.PI * 35 / 100} ${2 * Math.PI * 35}`} strokeDashoffset={`-${(48 + 26 + 14 + 8) * 2 * Math.PI * 35 / 100}`} />
+                          {getRevenusModuleData().data.map((item, idx, arr) => {
+                            const colors = ['#10b981', '#3b82f6', '#8b5cf6', '#f59e0b', '#ec4899'];
+                            const circumference = 2 * Math.PI * 35;
+                            const offset = arr.slice(0, idx).reduce((sum, prev) => sum + (prev.pourcentage * circumference / 100), 0);
+                            const length = item.pourcentage * circumference / 100;
+                            const gap = 2;
+                            
+                            return (
+                              <circle
+                                key={idx}
+                                cx="50"
+                                cy="50"
+                                r="35"
+                                fill="none"
+                                stroke={colors[idx]}
+                                strokeWidth="30"
+                                strokeDasharray={`${length - gap} ${circumference}`}
+                                strokeDashoffset={`-${offset + gap / 2}`}
+                                className="cursor-pointer hover:opacity-80 transition-opacity"
+                                onMouseEnter={(e) => {
+                                  const rect = e.currentTarget.closest('div')?.getBoundingClientRect();
+                                  if (rect) {
+                                    setRevenusModuleTooltip({
+                                      visible: true,
+                                      x: rect.left + rect.width / 2,
+                                      y: rect.top + rect.height / 2,
+                                      data: item,
+                                    });
+                                  }
+                                }}
+                                onMouseMove={(e) => {
+                                  setRevenusModuleTooltip(prev => ({
+                                    ...prev,
+                                    x: e.clientX,
+                                    y: e.clientY,
+                                  }));
+                                }}
+                              />
+                            );
+                          })}
                         </svg>
+                        
+                        {/* Tooltip */}
+                        {revenusModuleTooltip.visible && revenusModuleTooltip.data && (
+                          <div
+                            className="fixed z-50 bg-white dark:bg-slate-800 rounded-lg shadow-xl border border-slate-200 dark:border-slate-700 p-3 pointer-events-none min-w-[180px]"
+                            style={{
+                              left: `${revenusModuleTooltip.x + 10}px`,
+                              top: `${revenusModuleTooltip.y - 100}px`,
+                              transform: 'translateY(-100%)',
+                            }}
+                          >
+                            <div className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-2.5">
+                              {revenusModuleTooltip.data.module}
+                            </div>
+                            <div className="space-y-2">
+                              <div className="text-sm text-slate-700 dark:text-slate-300">
+                                Pourcentage: <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                                  {revenusModuleTooltip.data.pourcentage}%
+                                </span>
+                              </div>
+                              <div className="text-sm text-slate-700 dark:text-slate-300">
+                                Montant: <span className="font-semibold text-slate-900 dark:text-slate-100">
+                                  {revenusModuleTooltip.data.montant.toLocaleString()} FCFA
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        )}
                       </div>
                       {/* Légende */}
                       <div className="w-full space-y-3">
-                        {[
-                          { label: 'Abonnements', percent: 48, value: '1 200 000', color: 'bg-emerald-500' },
-                          { label: 'Formation', percent: 26, value: '650 000', color: 'bg-blue-500' },
-                          { label: 'Marketplace', percent: 14, value: '350 000', color: 'bg-purple-500' },
-                          { label: 'Financement', percent: 8, value: '200 000', color: 'bg-amber-500' },
-                          { label: 'Événements', percent: 4, value: '100 000', color: 'bg-pink-500' },
-                        ].map((item, idx) => (
-                          <div key={idx} className="flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                              <div className={`h-3 w-3 rounded-full ${item.color}`}></div>
-                              <span className="text-sm font-medium text-slate-900 dark:text-slate-100">{item.label}</span>
+                        {getRevenusModuleData().data.map((item, idx) => {
+                          const colors = ['bg-emerald-500', 'bg-blue-500', 'bg-purple-500', 'bg-amber-500', 'bg-pink-500'];
+                          return (
+                            <div 
+                              key={idx} 
+                              className="flex items-center justify-between cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 p-2 rounded -m-2"
+                              onMouseEnter={(e) => {
+                                const rect = e.currentTarget.getBoundingClientRect();
+                                setRevenusModuleTooltip({
+                                  visible: true,
+                                  x: rect.left + rect.width,
+                                  y: rect.top + rect.height / 2,
+                                  data: item,
+                                });
+                              }}
+                              onMouseLeave={() => setRevenusModuleTooltip(prev => ({ ...prev, visible: false }))}
+                            >
+                              <div className="flex items-center gap-2">
+                                <div className={`h-3 w-3 rounded-full ${colors[idx]}`}></div>
+                                <span className="text-sm font-medium text-slate-900 dark:text-slate-100">{item.module}</span>
+                              </div>
+                              <div className="text-right">
+                                <span className="text-sm font-bold text-slate-900 dark:text-slate-100">{item.pourcentage}%</span>
+                                <span className="text-xs text-slate-500 dark:text-slate-400 ml-2">{item.montant.toLocaleString()} FCFA</span>
+                              </div>
                             </div>
-                            <div className="text-right">
-                              <span className="text-sm font-bold text-slate-900 dark:text-slate-100">{item.percent}%</span>
-                              <span className="text-xs text-slate-500 dark:text-slate-400 ml-2">{item.value} FCFA</span>
-                            </div>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     </div>
                   </div>
@@ -2894,41 +3097,112 @@ export default function GatingParametresPage() {
                     </div>
                     <div className="flex flex-col items-center gap-6">
                       {/* Donut chart */}
-                      <div className="relative w-48 h-48">
-                        <svg viewBox="0 0 100 100" className="transform -rotate-90">
+                      <div 
+                        className="relative w-48 h-48"
+                        onMouseLeave={() => setReversementsPartenaireTooltip(prev => ({ ...prev, visible: false }))}
+                      >
+                        <svg viewBox="0 0 100 100" className="transform -rotate-90 w-full h-full">
                           <circle cx="50" cy="50" r="35" fill="none" stroke="#e5e7eb" strokeWidth="30" />
-                          {/* CGECI 33% */}
-                          <circle cx="50" cy="50" r="35" fill="none" stroke="#10b981" strokeWidth="30" strokeDasharray={`${33 * 2 * Math.PI * 35 / 100} ${2 * Math.PI * 35}`} />
-                          {/* FormaPro 28% */}
-                          <circle cx="50" cy="50" r="35" fill="none" stroke="#3b82f6" strokeWidth="30" strokeDasharray={`${28 * 2 * Math.PI * 35 / 100} ${2 * Math.PI * 35}`} strokeDashoffset={`-${33 * 2 * Math.PI * 35 / 100}`} />
-                          {/* BPME 20% */}
-                          <circle cx="50" cy="50" r="35" fill="none" stroke="#8b5cf6" strokeWidth="30" strokeDasharray={`${20 * 2 * Math.PI * 35 / 100} ${2 * Math.PI * 35}`} strokeDashoffset={`-${(33 + 28) * 2 * Math.PI * 35 / 100}`} />
-                          {/* FinanceCI 11% */}
-                          <circle cx="50" cy="50" r="35" fill="none" stroke="#f59e0b" strokeWidth="30" strokeDasharray={`${11 * 2 * Math.PI * 35 / 100} ${2 * Math.PI * 35}`} strokeDashoffset={`-${(33 + 28 + 20) * 2 * Math.PI * 35 / 100}`} />
-                          {/* Autres 9% */}
-                          <circle cx="50" cy="50" r="35" fill="none" stroke="#6b7280" strokeWidth="30" strokeDasharray={`${9 * 2 * Math.PI * 35 / 100} ${2 * Math.PI * 35}`} strokeDashoffset={`-${(33 + 28 + 20 + 11) * 2 * Math.PI * 35 / 100}`} />
+                          {getReversementsPartenaireData().data.map((item, idx, arr) => {
+                            const colors = ['#10b981', '#3b82f6', '#8b5cf6', '#f59e0b', '#6b7280'];
+                            const circumference = 2 * Math.PI * 35;
+                            const offset = arr.slice(0, idx).reduce((sum, prev) => sum + (prev.pourcentage * circumference / 100), 0);
+                            const length = item.pourcentage * circumference / 100;
+                            const gap = 2;
+                            
+                            return (
+                              <circle
+                                key={idx}
+                                cx="50"
+                                cy="50"
+                                r="35"
+                                fill="none"
+                                stroke={colors[idx]}
+                                strokeWidth="30"
+                                strokeDasharray={`${length - gap} ${circumference}`}
+                                strokeDashoffset={`-${offset + gap / 2}`}
+                                className="cursor-pointer hover:opacity-80 transition-opacity"
+                                onMouseEnter={(e) => {
+                                  const rect = e.currentTarget.closest('div')?.getBoundingClientRect();
+                                  if (rect) {
+                                    setReversementsPartenaireTooltip({
+                                      visible: true,
+                                      x: rect.left + rect.width / 2,
+                                      y: rect.top + rect.height / 2,
+                                      data: item,
+                                    });
+                                  }
+                                }}
+                                onMouseMove={(e) => {
+                                  setReversementsPartenaireTooltip(prev => ({
+                                    ...prev,
+                                    x: e.clientX,
+                                    y: e.clientY,
+                                  }));
+                                }}
+                              />
+                            );
+                          })}
                         </svg>
+                        
+                        {/* Tooltip */}
+                        {reversementsPartenaireTooltip.visible && reversementsPartenaireTooltip.data && (
+                          <div
+                            className="fixed z-50 bg-white dark:bg-slate-800 rounded-lg shadow-xl border border-slate-200 dark:border-slate-700 p-3 pointer-events-none min-w-[180px]"
+                            style={{
+                              left: `${reversementsPartenaireTooltip.x + 10}px`,
+                              top: `${reversementsPartenaireTooltip.y - 100}px`,
+                              transform: 'translateY(-100%)',
+                            }}
+                          >
+                            <div className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-2.5">
+                              {reversementsPartenaireTooltip.data.partenaire}
+                            </div>
+                            <div className="space-y-2">
+                              <div className="text-sm text-slate-700 dark:text-slate-300">
+                                Pourcentage: <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                                  {reversementsPartenaireTooltip.data.pourcentage}%
+                                </span>
+                              </div>
+                              <div className="text-sm text-slate-700 dark:text-slate-300">
+                                Montant: <span className="font-semibold text-slate-900 dark:text-slate-100">
+                                  {reversementsPartenaireTooltip.data.montant.toLocaleString()} FCFA
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        )}
                       </div>
                       {/* Légende */}
                       <div className="w-full space-y-3">
-                        {[
-                          { label: 'CGECI', percent: 33, value: '450 000', color: 'bg-emerald-500' },
-                          { label: 'FormaPro', percent: 28, value: '380 000', color: 'bg-blue-500' },
-                          { label: 'BPME', percent: 20, value: '280 000', color: 'bg-purple-500' },
-                          { label: 'FinanceCI', percent: 11, value: '150 000', color: 'bg-amber-500' },
-                          { label: 'Autres', percent: 9, value: '120 000', color: 'bg-slate-500' },
-                        ].map((item, idx) => (
-                          <div key={idx} className="flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                              <div className={`h-3 w-3 rounded-full ${item.color}`}></div>
-                              <span className="text-sm font-medium text-slate-900 dark:text-slate-100">{item.label}</span>
+                        {getReversementsPartenaireData().data.map((item, idx) => {
+                          const colors = ['bg-emerald-500', 'bg-blue-500', 'bg-purple-500', 'bg-amber-500', 'bg-slate-500'];
+                          return (
+                            <div 
+                              key={idx} 
+                              className="flex items-center justify-between cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 p-2 rounded -m-2"
+                              onMouseEnter={(e) => {
+                                const rect = e.currentTarget.getBoundingClientRect();
+                                setReversementsPartenaireTooltip({
+                                  visible: true,
+                                  x: rect.left + rect.width,
+                                  y: rect.top + rect.height / 2,
+                                  data: item,
+                                });
+                              }}
+                              onMouseLeave={() => setReversementsPartenaireTooltip(prev => ({ ...prev, visible: false }))}
+                            >
+                              <div className="flex items-center gap-2">
+                                <div className={`h-3 w-3 rounded-full ${colors[idx]}`}></div>
+                                <span className="text-sm font-medium text-slate-900 dark:text-slate-100">{item.partenaire}</span>
+                              </div>
+                              <div className="text-right">
+                                <span className="text-sm font-bold text-slate-900 dark:text-slate-100">{item.pourcentage}%</span>
+                                <span className="text-xs text-slate-500 dark:text-slate-400 ml-2">{item.montant.toLocaleString()} FCFA</span>
+                              </div>
                             </div>
-                            <div className="text-right">
-                              <span className="text-sm font-bold text-slate-900 dark:text-slate-100">{item.percent}%</span>
-                              <span className="text-xs text-slate-500 dark:text-slate-400 ml-2">{item.value} FCFA</span>
-                            </div>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     </div>
                   </div>
@@ -2974,32 +3248,102 @@ export default function GatingParametresPage() {
                     </div>
                     <div className="flex flex-col items-center gap-6">
                       {/* Donut chart */}
-                      <div className="relative w-48 h-48">
-                        <svg viewBox="0 0 100 100" className="transform -rotate-90">
+                      <div 
+                        className="relative w-48 h-48"
+                        onMouseLeave={() => setMethodesPaiementTooltip(prev => ({ ...prev, visible: false }))}
+                      >
+                        <svg viewBox="0 0 100 100" className="transform -rotate-90 w-full h-full">
                           <circle cx="50" cy="50" r="35" fill="none" stroke="#e5e7eb" strokeWidth="30" />
-                          {/* Virement bancaire 65% */}
-                          <circle cx="50" cy="50" r="35" fill="none" stroke="#10b981" strokeWidth="30" strokeDasharray={`${65 * 2 * Math.PI * 35 / 100} ${2 * Math.PI * 35}`} />
-                          {/* Mobile Money 25% */}
-                          <circle cx="50" cy="50" r="35" fill="none" stroke="#3b82f6" strokeWidth="30" strokeDasharray={`${25 * 2 * Math.PI * 35 / 100} ${2 * Math.PI * 35}`} strokeDashoffset={`-${65 * 2 * Math.PI * 35 / 100}`} />
-                          {/* Chèque 10% */}
-                          <circle cx="50" cy="50" r="35" fill="none" stroke="#f59e0b" strokeWidth="30" strokeDasharray={`${10 * 2 * Math.PI * 35 / 100} ${2 * Math.PI * 35}`} strokeDashoffset={`-${(65 + 25) * 2 * Math.PI * 35 / 100}`} />
+                          {getMethodesPaiementData().data.map((item, idx, arr) => {
+                            const colors = ['#10b981', '#3b82f6', '#f59e0b'];
+                            const circumference = 2 * Math.PI * 35;
+                            const offset = arr.slice(0, idx).reduce((sum, prev) => sum + (prev.pourcentage * circumference / 100), 0);
+                            const length = item.pourcentage * circumference / 100;
+                            const gap = 2;
+                            
+                            return (
+                              <circle
+                                key={idx}
+                                cx="50"
+                                cy="50"
+                                r="35"
+                                fill="none"
+                                stroke={colors[idx]}
+                                strokeWidth="30"
+                                strokeDasharray={`${length - gap} ${circumference}`}
+                                strokeDashoffset={`-${offset + gap / 2}`}
+                                className="cursor-pointer hover:opacity-80 transition-opacity"
+                                onMouseEnter={(e) => {
+                                  const rect = e.currentTarget.closest('div')?.getBoundingClientRect();
+                                  if (rect) {
+                                    setMethodesPaiementTooltip({
+                                      visible: true,
+                                      x: rect.left + rect.width / 2,
+                                      y: rect.top + rect.height / 2,
+                                      data: item,
+                                    });
+                                  }
+                                }}
+                                onMouseMove={(e) => {
+                                  setMethodesPaiementTooltip(prev => ({
+                                    ...prev,
+                                    x: e.clientX,
+                                    y: e.clientY,
+                                  }));
+                                }}
+                              />
+                            );
+                          })}
                         </svg>
+                        
+                        {/* Tooltip */}
+                        {methodesPaiementTooltip.visible && methodesPaiementTooltip.data && (
+                          <div
+                            className="fixed z-50 bg-white dark:bg-slate-800 rounded-lg shadow-xl border border-slate-200 dark:border-slate-700 p-3 pointer-events-none min-w-[180px]"
+                            style={{
+                              left: `${methodesPaiementTooltip.x + 10}px`,
+                              top: `${methodesPaiementTooltip.y - 100}px`,
+                              transform: 'translateY(-100%)',
+                            }}
+                          >
+                            <div className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-2.5">
+                              {methodesPaiementTooltip.data.methode}
+                            </div>
+                            <div className="text-sm text-slate-700 dark:text-slate-300">
+                              Pourcentage: <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                                {methodesPaiementTooltip.data.pourcentage}%
+                              </span>
+                            </div>
+                          </div>
+                        )}
                       </div>
                       {/* Légende */}
                       <div className="w-full space-y-3">
-                        {[
-                          { label: 'Virement bancaire', percent: 65, color: 'bg-emerald-500' },
-                          { label: 'Mobile Money', percent: 25, color: 'bg-blue-500' },
-                          { label: 'Chèque', percent: 10, color: 'bg-amber-500' },
-                        ].map((item, idx) => (
-                          <div key={idx} className="flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                              <div className={`h-3 w-3 rounded-full ${item.color}`}></div>
-                              <span className="text-sm font-medium text-slate-900 dark:text-slate-100">{item.label}</span>
+                        {getMethodesPaiementData().data.map((item, idx) => {
+                          const colors = ['bg-emerald-500', 'bg-blue-500', 'bg-amber-500'];
+                          return (
+                            <div 
+                              key={idx} 
+                              className="flex items-center justify-between cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 p-2 rounded -m-2"
+                              onMouseEnter={(e) => {
+                                const rect = e.currentTarget.getBoundingClientRect();
+                                setMethodesPaiementTooltip({
+                                  visible: true,
+                                  x: rect.left + rect.width,
+                                  y: rect.top + rect.height / 2,
+                                  data: item,
+                                });
+                              }}
+                              onMouseLeave={() => setMethodesPaiementTooltip(prev => ({ ...prev, visible: false }))}
+                            >
+                              <div className="flex items-center gap-2">
+                                <div className={`h-3 w-3 rounded-full ${colors[idx]}`}></div>
+                                <span className="text-sm font-medium text-slate-900 dark:text-slate-100">{item.methode}</span>
+                              </div>
+                              <span className="text-sm font-bold text-slate-900 dark:text-slate-100">{item.pourcentage}%</span>
                             </div>
-                            <span className="text-sm font-bold text-slate-900 dark:text-slate-100">{item.percent}%</span>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     </div>
                   </div>
@@ -3014,7 +3358,10 @@ export default function GatingParametresPage() {
                       <p className="text-sm text-slate-500 dark:text-slate-400">Répartition par statut</p>
                     </div>
                     {/* Graphique en barres horizontales */}
-                    <div className="relative h-64 mb-4">
+                    <div 
+                      className="relative h-64 mb-4"
+                      onMouseLeave={() => setFacturesTooltip(prev => ({ ...prev, visible: false }))}
+                    >
                       <div className="absolute inset-0 border-t border-r border-slate-200 dark:border-slate-700">
                         {/* X-axis labels */}
                         <div className="absolute top-0 left-0 right-0 h-8 flex justify-between items-center text-xs text-slate-500 dark:text-slate-400 px-2">
@@ -3027,49 +3374,79 @@ export default function GatingParametresPage() {
                         {/* Chart area */}
                         <div className="absolute left-0 right-0 top-8 bottom-0 px-4 py-4">
                           <div className="h-full flex flex-col justify-between gap-4">
-                            {/* Payées */}
-                            <div className="relative">
-                              <div className="flex items-center gap-4">
-                                <span className="text-sm font-medium text-slate-700 dark:text-slate-300 w-20">Payées</span>
-                                <div className="flex-1 h-8 bg-slate-100 dark:bg-slate-800 rounded relative overflow-hidden">
-                                  <div className="absolute left-0 top-0 bottom-0 bg-emerald-500 rounded" style={{ width: '78%' }}></div>
+                            {getFacturesData().data.map((item, idx) => {
+                              const maxValue = 10000000; // 10M
+                              const widthPercent = (item.montant / maxValue) * 100;
+                              const colors = {
+                                'Payées': 'bg-emerald-500',
+                                'Envoyées': 'bg-blue-500',
+                                'Brouillon': 'bg-slate-400',
+                                'En retard': 'bg-red-500',
+                              };
+                              const color = colors[item.statut as keyof typeof colors] || 'bg-slate-400';
+                              
+                              return (
+                                <div 
+                                  key={idx}
+                                  className="relative cursor-pointer"
+                                  onMouseEnter={(e) => {
+                                    const rect = e.currentTarget.getBoundingClientRect();
+                                    setFacturesTooltip({
+                                      visible: true,
+                                      x: rect.left + rect.width / 2,
+                                      y: rect.top + rect.height / 2,
+                                      data: item,
+                                    });
+                                  }}
+                                  onMouseMove={(e) => {
+                                    setFacturesTooltip(prev => ({
+                                      ...prev,
+                                      x: e.clientX,
+                                      y: e.clientY,
+                                    }));
+                                  }}
+                                >
+                                  <div className="flex items-center gap-4">
+                                    <span className="text-sm font-medium text-slate-700 dark:text-slate-300 w-20">{item.statut}</span>
+                                    <div className="flex-1 h-8 bg-slate-100 dark:bg-slate-800 rounded relative overflow-hidden">
+                                      <div className={`absolute left-0 top-0 bottom-0 ${color} rounded transition-opacity hover:opacity-80`} style={{ width: `${widthPercent}%` }}></div>
+                                    </div>
+                                    <span className="text-sm font-bold text-slate-900 dark:text-slate-100 w-16 text-right">{(item.montant / 1000000).toFixed(1)}M</span>
+                                  </div>
                                 </div>
-                                <span className="text-sm font-bold text-slate-900 dark:text-slate-100 w-16 text-right">7.8M</span>
-                              </div>
-                            </div>
-                            {/* Envoyées */}
-                            <div className="relative">
-                              <div className="flex items-center gap-4">
-                                <span className="text-sm font-medium text-slate-700 dark:text-slate-300 w-20">Envoyées</span>
-                                <div className="flex-1 h-8 bg-slate-100 dark:bg-slate-800 rounded relative overflow-hidden">
-                                  <div className="absolute left-0 top-0 bottom-0 bg-blue-500 rounded" style={{ width: '15%' }}></div>
-                                </div>
-                                <span className="text-sm font-bold text-slate-900 dark:text-slate-100 w-16 text-right">1.5M</span>
-                              </div>
-                            </div>
-                            {/* Brouillon */}
-                            <div className="relative">
-                              <div className="flex items-center gap-4">
-                                <span className="text-sm font-medium text-slate-700 dark:text-slate-300 w-20">Brouillon</span>
-                                <div className="flex-1 h-8 bg-slate-100 dark:bg-slate-800 rounded relative overflow-hidden">
-                                  <div className="absolute left-0 top-0 bottom-0 bg-slate-400 rounded" style={{ width: '20%' }}></div>
-                                </div>
-                                <span className="text-sm font-bold text-slate-900 dark:text-slate-100 w-16 text-right">2.0M</span>
-                              </div>
-                            </div>
-                            {/* En retard */}
-                            <div className="relative">
-                              <div className="flex items-center gap-4">
-                                <span className="text-sm font-medium text-slate-700 dark:text-slate-300 w-20">En retard</span>
-                                <div className="flex-1 h-8 bg-slate-100 dark:bg-slate-800 rounded relative overflow-hidden">
-                                  <div className="absolute left-0 top-0 bottom-0 bg-red-500 rounded" style={{ width: '10%' }}></div>
-                                </div>
-                                <span className="text-sm font-bold text-slate-900 dark:text-slate-100 w-16 text-right">1.0M</span>
-                              </div>
-                            </div>
+                              );
+                            })}
                           </div>
                         </div>
                       </div>
+                      
+                      {/* Tooltip */}
+                      {facturesTooltip.visible && facturesTooltip.data && (
+                        <div
+                          className="fixed z-50 bg-white dark:bg-slate-800 rounded-lg shadow-xl border border-slate-200 dark:border-slate-700 p-3 pointer-events-none min-w-[180px]"
+                          style={{
+                            left: `${facturesTooltip.x + 10}px`,
+                            top: `${facturesTooltip.y - 100}px`,
+                            transform: 'translateY(-100%)',
+                          }}
+                        >
+                          <div className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-2.5">
+                            {facturesTooltip.data.statut}
+                          </div>
+                          <div className="space-y-2">
+                            <div className="text-sm text-slate-700 dark:text-slate-300">
+                              Montant: <span className="font-semibold text-slate-900 dark:text-slate-100">
+                                {facturesTooltip.data.montant.toLocaleString()} FCFA
+                              </span>
+                            </div>
+                            <div className="text-sm text-slate-700 dark:text-slate-300">
+                              Nombre: <span className="font-semibold text-slate-900 dark:text-slate-100">
+                                {facturesTooltip.data.nombre} facture{facturesTooltip.data.nombre > 1 ? 's' : ''}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      )}
                     </div>
                     {/* Résumé */}
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-4 border-t border-slate-200 dark:border-slate-700">
@@ -3144,7 +3521,10 @@ export default function GatingParametresPage() {
                       </div>
                     </div>
                     {/* Graphique en ligne */}
-                    <div className="relative h-64 mb-4">
+                    <div 
+                      className="relative h-64 mb-4"
+                      onMouseLeave={() => setReconciliationsTooltip(prev => ({ ...prev, visible: false }))}
+                    >
                       <div className="absolute inset-0 border-b border-l border-slate-200 dark:border-slate-700">
                         {/* Y-axis labels */}
                         <div className="absolute left-0 top-0 bottom-0 w-12 flex flex-col justify-between text-xs text-slate-500 dark:text-slate-400 px-2">
@@ -3163,6 +3543,7 @@ export default function GatingParametresPage() {
                               fill="none"
                               stroke="#10b981"
                               strokeWidth="2"
+                              className="pointer-events-none"
                             />
                             {/* Ligne Payouts (bleu) */}
                             <path
@@ -3170,6 +3551,7 @@ export default function GatingParametresPage() {
                               fill="none"
                               stroke="#3b82f6"
                               strokeWidth="2"
+                              className="pointer-events-none"
                             />
                             {/* Ligne Écart (rouge en pointillés) */}
                             <path
@@ -3178,26 +3560,117 @@ export default function GatingParametresPage() {
                               stroke="#ef4444"
                               strokeWidth="1.5"
                               strokeDasharray="2,2"
+                              className="pointer-events-none"
                             />
+                            {/* Zones de détection pour tooltips */}
+                            {getReconciliationsData().data.map((item, idx) => {
+                              const xPositions = [0, 20, 40, 60, 80, 100];
+                              const xPos = xPositions[idx] || 0;
+                              const maxValue = 3600000;
+                              const revenusPercent = 100 - (item.revenus / maxValue) * 100;
+                              const payoutsPercent = 100 - (item.payouts / maxValue) * 100;
+                              
+                              return (
+                                <g key={idx}>
+                                  <rect
+                                    x={`${xPos - 8}%`}
+                                    y="0%"
+                                    width="16%"
+                                    height="100%"
+                                    fill="transparent"
+                                    className="cursor-pointer"
+                                    onMouseEnter={(e) => {
+                                      const rect = e.currentTarget.closest('svg')?.getBoundingClientRect();
+                                      if (rect) {
+                                        setReconciliationsTooltip({
+                                          visible: true,
+                                          x: rect.left + (xPos / 100) * rect.width,
+                                          y: rect.top + rect.height / 2,
+                                          data: item,
+                                        });
+                                      }
+                                    }}
+                                    onMouseMove={(e) => {
+                                      setReconciliationsTooltip(prev => ({
+                                        ...prev,
+                                        x: e.clientX,
+                                        y: e.clientY,
+                                      }));
+                                    }}
+                                  />
+                                </g>
+                              );
+                            })}
                             {/* Marqueurs pour Revenus */}
                             {[0, 20, 40, 60, 80, 100].map((x, idx) => (
-                              <circle key={`rev-${idx}`} cx={`${x}%`} cy={`${[30, 25, 20, 15, 17, 30][idx]}%`} r="1.5" fill="#10b981" />
+                              <circle key={`rev-${idx}`} cx={`${x}%`} cy={`${[30, 25, 20, 15, 17, 30][idx]}%`} r="1.5" fill="#10b981" className="pointer-events-none" />
                             ))}
                             {/* Marqueurs pour Payouts */}
                             {[0, 20, 40, 60, 80, 100].map((x, idx) => (
-                              <circle key={`pay-${idx}`} cx={`${x}%`} cy={`${[72, 68, 63, 58, 60, 67][idx]}%`} r="1.5" fill="#3b82f6" />
+                              <circle key={`pay-${idx}`} cx={`${x}%`} cy={`${[72, 68, 63, 58, 60, 67][idx]}%`} r="1.5" fill="#3b82f6" className="pointer-events-none" />
                             ))}
                           </svg>
                         </div>
                         {/* X-axis labels */}
                         <div className="absolute left-12 right-4 bottom-0 flex justify-between text-xs text-slate-500 dark:text-slate-400 px-2">
-                          {['Août', 'Sept', 'Oct', 'Nov', 'Déc', 'Jan'].map((month, idx) => (
-                            <span key={idx} className="absolute" style={{ left: `${(idx / 5) * 100}%`, transform: 'translateX(-50%)' }}>
-                              {month}
-                            </span>
-                          ))}
+                          {getReconciliationsData().data.map((item, idx) => {
+                            const totalItems = getReconciliationsData().data.length;
+                            return (
+                              <span 
+                                key={idx} 
+                                className="absolute" 
+                                style={{ left: `${(idx / (totalItems - 1)) * 100}%`, transform: 'translateX(-50%)' }}
+                              >
+                                {item.mois}
+                              </span>
+                            );
+                          })}
                         </div>
                       </div>
+                      
+                      {/* Tooltip */}
+                      {reconciliationsTooltip.visible && reconciliationsTooltip.data && (
+                        <div
+                          className="fixed z-50 bg-white dark:bg-slate-800 rounded-lg shadow-xl border border-slate-200 dark:border-slate-700 p-3 pointer-events-none min-w-[180px]"
+                          style={{
+                            left: `${reconciliationsTooltip.x + 10}px`,
+                            top: `${reconciliationsTooltip.y - 100}px`,
+                            transform: 'translateY(-100%)',
+                          }}
+                        >
+                          <div className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-2.5">
+                            {reconciliationsTooltip.data.mois}
+                          </div>
+                          <div className="space-y-2">
+                            <div className="flex items-center gap-2.5">
+                              <div className="h-3 w-3 rounded-full bg-emerald-500 flex-shrink-0"></div>
+                              <span className="text-sm text-slate-700 dark:text-slate-300">
+                                Revenus: <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                                  {reconciliationsTooltip.data.revenus.toLocaleString()} FCFA
+                                </span>
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2.5">
+                              <div className="h-3 w-3 rounded-full bg-blue-500 flex-shrink-0"></div>
+                              <span className="text-sm text-slate-700 dark:text-slate-300">
+                                Payouts: <span className="font-semibold text-blue-600 dark:text-blue-400">
+                                  {reconciliationsTooltip.data.payouts.toLocaleString()} FCFA
+                                </span>
+                              </span>
+                            </div>
+                            {reconciliationsTooltip.data.ecart > 0 && (
+                              <div className="flex items-center gap-2.5">
+                                <div className="h-3 w-3 border-2 border-dashed border-red-500 bg-transparent flex-shrink-0"></div>
+                                <span className="text-sm text-slate-700 dark:text-slate-300">
+                                  Écart: <span className="font-semibold text-red-600 dark:text-red-400">
+                                    {reconciliationsTooltip.data.ecart.toLocaleString()} FCFA
+                                  </span>
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
                     </div>
                     {/* Légende et taux de réconciliation */}
                     <div className="space-y-4 pt-4 border-t border-slate-200 dark:border-slate-700">
