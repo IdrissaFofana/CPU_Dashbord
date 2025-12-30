@@ -286,23 +286,40 @@ export function PlansQuotasTab({
         {/* Plan Cards */}
         <div className="p-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {plans.map((plan) => (
+            {plans.map((plan) => {
+              const isPremium = plan.type === 'or' || plan.type === 'institutionnel';
+              const isPopular = plan.type === 'or';
+              return (
               <div
                 key={plan.id}
-                className={`relative rounded-xl border-t-4 border ${planBorderColors[plan.type]} border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden`}
+                className={`group relative rounded-xl border-t-4 border ${planBorderColors[plan.type]} border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden ${
+                  isPremium ? 'ring-2 ring-offset-2 ring-offset-white dark:ring-offset-slate-900' : ''
+                } ${
+                  plan.type === 'or' ? 'ring-orange-200 dark:ring-orange-900/50' : 
+                  plan.type === 'institutionnel' ? 'ring-emerald-200 dark:ring-emerald-900/50' : ''
+                }`}
               >
+                {/* Badge POPULAIRE pour le plan Or */}
+                {isPopular && (
+                  <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10">
+                    <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-lg">
+                      POPULAIRE
+                    </span>
+                  </div>
+                )}
+
                 {/* Toggle */}
-                <div className="absolute top-4 right-4">
+                <div className="absolute top-4 right-4 z-10">
                   <button
                     onClick={() => onTogglePlan(plan.id)}
-                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-all duration-200 ${
                       plan.actif
-                        ? 'bg-emerald-600 dark:bg-emerald-500'
+                        ? 'bg-emerald-600 dark:bg-emerald-500 shadow-md'
                         : 'bg-slate-200 dark:bg-slate-700'
-                    }`}
+                    } hover:scale-105`}
                   >
                     <span
-                      className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                      className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform duration-200 ${
                         plan.actif ? 'translate-x-6' : 'translate-x-1'
                       }`}
                     />
@@ -311,17 +328,27 @@ export function PlansQuotasTab({
 
                 {/* Crown icon for Or plan */}
                 {plan.type === 'or' && (
-                  <div className="absolute top-4 left-4">
-                    <Crown className="h-5 w-5 text-orange-400" />
+                  <div className="absolute top-16 left-4 z-10">
+                    <div className="p-2 rounded-full bg-gradient-to-br from-orange-400 to-amber-500 shadow-lg">
+                      <Crown className="h-5 w-5 text-white" />
+                    </div>
                   </div>
                 )}
 
-                <div className="p-6 pt-12">
-                  <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100 mb-2">
+                <div className={`p-6 ${isPopular ? 'pt-16' : 'pt-12'}`}>
+                  <h3 className={`text-lg font-bold mb-2 ${
+                    isPremium 
+                      ? 'bg-gradient-to-r from-slate-900 to-slate-700 dark:from-slate-100 dark:to-slate-300 bg-clip-text text-transparent'
+                      : 'text-slate-900 dark:text-slate-100'
+                  }`}>
                     {planLabels[plan.type]}
                   </h3>
                   <div className="mb-4">
-                    <div className="text-2xl font-bold text-slate-900 dark:text-slate-100">
+                    <div className={`text-2xl font-bold ${
+                      isPremium 
+                        ? 'bg-gradient-to-r from-orange-600 to-amber-600 dark:from-orange-400 dark:to-amber-400 bg-clip-text text-transparent'
+                        : 'text-slate-900 dark:text-slate-100'
+                    }`}>
                       {plan.prix === 0 ? 'Gratuit' : `${plan.prix.toLocaleString()} XOF`}
                     </div>
                     {plan.prix > 0 && (
@@ -350,7 +377,11 @@ export function PlansQuotasTab({
 
                   <Button
                     variant="outline"
-                    className="w-full gap-2"
+                    className={`w-full gap-2 transition-all duration-200 ${
+                      isPremium 
+                        ? 'hover:bg-gradient-to-r hover:from-orange-50 hover:to-amber-50 dark:hover:from-orange-900/20 dark:hover:to-amber-900/20 hover:border-orange-300 dark:hover:border-orange-700'
+                        : 'hover:bg-emerald-50 dark:hover:bg-emerald-900/20 hover:border-emerald-300 dark:hover:border-emerald-700'
+                    }`}
                     onClick={() => onEditPlan(plan)}
                   >
                     <Edit2 className="h-4 w-4" />
@@ -358,7 +389,8 @@ export function PlansQuotasTab({
                   </Button>
                 </div>
               </div>
-            ))}
+            );
+            })}
           </div>
         </div>
       </div>
