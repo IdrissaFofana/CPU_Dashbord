@@ -1184,7 +1184,26 @@ export default function GatingParametresPage() {
 
       {/* Onglets principaux */}
       <div className="border-b border-slate-200 dark:border-slate-800">
-        <nav className="flex gap-4 sm:gap-8 overflow-x-auto scrollbar-hide">
+        {/* Menu mobile */}
+        <div className="sm:hidden">
+          <select
+            value={activeMainTab}
+            onChange={(e) => setActiveMainTab(e.target.value as MainTabType)}
+            className="w-full px-4 py-3 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 mb-2"
+          >
+            {mainTabs.map((tab) => {
+              const Icon = tab.icon;
+              return (
+                <option key={tab.id} value={tab.id}>
+                  {tab.label}
+                </option>
+              );
+            })}
+          </select>
+        </div>
+        
+        {/* Menu desktop */}
+        <nav className="hidden sm:flex gap-4 sm:gap-6 lg:gap-8 flex-wrap">
           {mainTabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeMainTab === tab.id;
@@ -1212,29 +1231,31 @@ export default function GatingParametresPage() {
           <div className="space-y-6">
             {/* Section Règles de Gating */}
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
-              <div className="p-6 border-b border-slate-200 dark:border-slate-800">
+              <div className="p-3 sm:p-6 border-b border-slate-200 dark:border-slate-800">
                 <div className="flex items-center justify-between flex-wrap gap-4">
                   <div>
-                    <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 mb-1">
+                    <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100 mb-1">
                       Règles de Gating
                     </h2>
-                    <p className="text-sm text-slate-600 dark:text-slate-400">
+                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
                       Configurez les règles d'accès par plan, KYC et badges
                     </p>
                   </div>
                   <Button
                     onClick={handleAddRule}
                     variant="primary"
-                    className="gap-2"
+                    className="gap-2 text-xs sm:text-sm"
+                    size="sm"
                   >
-                    <Plus className="h-4 w-4" />
-                    Nouvelle règle
+                    <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                    <span className="hidden sm:inline">Nouvelle règle</span>
+                    <span className="sm:hidden">Nouveau</span>
                   </Button>
                 </div>
               </div>
 
               {/* Filtres par type */}
-              <div className="px-6 pt-4 pb-2 border-b border-slate-200 dark:border-slate-800">
+              <div className="px-3 sm:px-6 pt-4 pb-2 border-b border-slate-200 dark:border-slate-800">
                 <div className="flex gap-2 flex-wrap">
                   {(['toutes', 'plan', 'kyc', 'badge'] as FilterType[]).map((type) => (
                     <button
@@ -1296,32 +1317,32 @@ export default function GatingParametresPage() {
 
               {/* Tableau */}
               {gatingRulesViewMode === 'table' && (
-              <div className="overflow-x-auto">
-                <table className="w-full">
+              <div className="overflow-x-auto -mx-3 sm:mx-0">
+                <table className="w-full min-w-[800px]">
                   <thead className="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-700">
                     <tr>
-                      <th className="px-6 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                      <th className="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
                         Règle
                       </th>
-                      <th className="px-6 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                      <th className="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
                         Type
                       </th>
-                      <th className="px-6 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                      <th className="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
                         Module
                       </th>
-                      <th className="px-6 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                      <th className="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
                         Condition
                       </th>
-                      <th className="px-6 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                      <th className="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
                         Action
                       </th>
-                      <th className="px-6 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                      <th className="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
                         Priorité
                       </th>
-                      <th className="px-6 py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                      <th className="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
                         Actif
                       </th>
-                      <th className="px-6 py-3 text-right text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                      <th className="px-3 sm:px-6 py-2 sm:py-3 text-right text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
                         Actions
                       </th>
                     </tr>
@@ -1329,7 +1350,7 @@ export default function GatingParametresPage() {
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800/50">
                     {filteredRules.length === 0 ? (
                       <tr>
-                        <td colSpan={8} className="px-6 py-12 text-center text-slate-500 dark:text-slate-400">
+                        <td colSpan={8} className="px-3 sm:px-6 py-8 sm:py-12 text-center text-slate-500 dark:text-slate-400">
                           Aucune règle trouvée
                         </td>
                       </tr>
@@ -1339,28 +1360,28 @@ export default function GatingParametresPage() {
                           key={rule.id}
                           className="hover:bg-emerald-50 dark:hover:bg-emerald-900/10 transition-all duration-150 cursor-pointer"
                         >
-                          <td className="px-6 py-4 whitespace-nowrap">
+                          <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap">
                             <div className="text-sm font-medium text-slate-900 dark:text-slate-100">
                               {rule.nom}
                             </div>
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
+                          <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap">
                             <Badge variant="outline" className="text-xs">
                               {typeLabels[rule.type]}
                             </Badge>
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
+                          <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap">
                             <span className="text-sm text-slate-600 dark:text-slate-400">
                               {moduleLabels[rule.module]}
                             </span>
                           </td>
-                          <td className="px-6 py-4">
+                          <td className="px-3 sm:px-6 py-3 sm:py-4">
                             <span className="text-sm text-slate-600 dark:text-slate-400">
                               {rule.condition}
                               {rule.valeur && ` (${rule.valeur})`}
                             </span>
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
+                          <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap">
                             <Badge
                               variant="outline"
                               className={`text-xs border ${getActionBadgeColor(rule.action)}`}
@@ -1368,12 +1389,12 @@ export default function GatingParametresPage() {
                               {actionLabels[rule.action]}
                             </Badge>
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
+                          <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap">
                             <span className="text-sm font-medium text-slate-900 dark:text-slate-100">
                               {rule.priorite}
                             </span>
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
+                          <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap">
                             <button
                               onClick={() => toggleRuleActive(rule.id)}
                               className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 ${
@@ -1389,7 +1410,7 @@ export default function GatingParametresPage() {
                               />
                             </button>
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                          <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-right text-sm font-medium">
                             <div className="flex items-center justify-end gap-2">
                               <button
                                 onClick={() => handleEditRule(rule)}
@@ -2455,7 +2476,31 @@ export default function GatingParametresPage() {
           {/* Sous-onglets */}
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
             <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/30">
-              <nav className="flex gap-1 sm:gap-2 overflow-x-auto scrollbar-hide px-2 sm:px-4">
+              {/* Menu mobile */}
+              <div className="sm:hidden p-3">
+                <select
+                  value={activeFinanceSubTab}
+                  onChange={(e) => setActiveFinanceSubTab(e.target.value as typeof activeFinanceSubTab)}
+                  className="w-full px-4 py-2.5 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                >
+                  {[
+                    { id: 'dashboard' as const, label: 'Dashboard' },
+                    { id: 'ledger' as const, label: 'Ledger' },
+                    { id: 'repartition' as const, label: 'Répartition' },
+                    { id: 'factures' as const, label: 'Factures' },
+                    { id: 'payouts' as const, label: 'Payouts' },
+                    { id: 'reconciliation' as const, label: 'Réconciliation' },
+                    { id: 'audit' as const, label: 'Audit' },
+                  ].map((tab) => (
+                    <option key={tab.id} value={tab.id}>
+                      {tab.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              
+              {/* Menu desktop */}
+              <nav className="hidden sm:flex gap-1 sm:gap-2 flex-wrap px-2 sm:px-4">
                 {([
                   { id: 'dashboard' as const, label: 'Dashboard', icon: BarChart3 },
                   { id: 'ledger' as const, label: 'Ledger', icon: BookOpen },
@@ -2471,7 +2516,7 @@ export default function GatingParametresPage() {
                     <button
                       key={tab.id}
                       onClick={() => setActiveFinanceSubTab(tab.id)}
-                      className={`relative flex items-center gap-2 py-3 px-4 rounded-t-lg whitespace-nowrap transition-all duration-200 ${
+                      className={`relative flex items-center gap-2 py-3 px-3 sm:px-4 rounded-t-lg whitespace-nowrap transition-all duration-200 ${
                         isActive
                           ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm'
                           : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-white/50 dark:hover:bg-slate-800/50'
@@ -2493,34 +2538,34 @@ export default function GatingParametresPage() {
 
             {/* Contenu du sous-onglet Dashboard */}
             {activeFinanceSubTab === 'dashboard' && (
-              <div className="p-6 space-y-6">
+              <div className="p-3 sm:p-6 space-y-4 sm:space-y-6">
                 {/* Header */}
                 <div>
-                  <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Dashboard Financier</h2>
-                  <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Vue d'ensemble des revenus et reversements</p>
+                  <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">Dashboard Financier</h2>
+                  <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">Vue d'ensemble des revenus et reversements</p>
                 </div>
 
                 {/* Graphiques côte à côte */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
                   {/* Graphique Évolution Revenus & Reversements */}
-                  <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50 p-6">
-                    <div className="flex items-center justify-between mb-4">
+                  <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50 p-3 sm:p-6">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-2 mb-4">
                       <div className="flex items-center gap-2">
-                        <TrendingUp className="h-5 w-5 text-emerald-500" />
+                        <TrendingUp className="h-4 w-4 sm:h-5 sm:w-5 text-emerald-500" />
                         <div>
-                          <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">Évolution Revenus & Reversements</h3>
-                          <p className="text-sm text-slate-500 dark:text-slate-400">Tendance sur les 7 derniers mois</p>
+                          <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">Évolution Revenus & Reversements</h3>
+                          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Tendance sur les 7 derniers mois</p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <select className="px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <select className="px-2 sm:px-3 py-1.5 sm:py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100">
                           <option>7 derniers mois</option>
                           <option>12 derniers mois</option>
                           <option>Annuel</option>
                         </select>
                         <Button variant="outline" size="sm" className="gap-1.5">
                           <Download className="h-3.5 w-3.5" />
-                          Exporter
+                          <span className="hidden sm:inline">Exporter</span>
                         </Button>
                       </div>
                     </div>
@@ -2707,16 +2752,16 @@ export default function GatingParametresPage() {
                   </div>
 
                   {/* Graphique Transactions Journalières */}
-                  <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50 p-6">
-                    <div className="flex items-center justify-between mb-4">
+                  <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50 p-3 sm:p-6">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-2 mb-4">
                       <div className="flex items-center gap-2">
-                        <Calendar className="h-5 w-5 text-blue-500" />
+                        <Calendar className="h-4 w-4 sm:h-5 sm:w-5 text-blue-500" />
                         <div>
-                          <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">Transactions Journalières</h3>
-                          <p className="text-sm text-slate-500 dark:text-slate-400">Crédits vs Débits (7 derniers jours)</p>
+                          <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">Transactions Journalières</h3>
+                          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Crédits vs Débits (7 derniers jours)</p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <Button
                           variant="outline"
                           size="sm"
@@ -2724,12 +2769,12 @@ export default function GatingParametresPage() {
                           onClick={() => setIsTransactionsFilterOpen(true)}
                         >
                           <Filter className="h-3.5 w-3.5" />
-                          Filtrer
+                          <span className="hidden sm:inline">Filtrer</span>
                         </Button>
                         <select
                           value={transactionsFilter}
                           onChange={(e) => setTransactionsFilter(e.target.value)}
-                          className="px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                          className="px-2 sm:px-3 py-1.5 sm:py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
                         >
                           <option>7 derniers jours</option>
                           <option>30 derniers jours</option>
@@ -2742,7 +2787,7 @@ export default function GatingParametresPage() {
                           onClick={() => handleExportChart('Transactions Journalières', getTransactionsData())}
                         >
                           <Download className="h-3.5 w-3.5" />
-                          Exporter
+                          <span className="hidden sm:inline">Exporter</span>
                         </Button>
                       </div>
                     </div>
